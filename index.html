@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.3</title>
-    <meta name="game-version" content="5.3" />
+    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.3.1</title>
+    <meta name="game-version" content="5.3.1" />
     <style>* {
   box-sizing: border-box;
   touch-action: manipulation;
@@ -3233,14 +3233,14 @@ for(const [key,uri] of Object.entries(files48)){
     fetch(files48["assets/" + file]).then((r) => r.arrayBuffer()).catch(() => null)
   ]);
   var Sound = /* @__PURE__ */ (() => {
-    let ctx, fx, music, song, quiet = false, ad = false, scene = "", chain, result;
+    let ctx, fx, ui, music, song, quiet = false, ad = false, scene = "", chain, result, waitingUI = false, nextBurst = 0;
     const settings2 = {
       music: true,
       sfx: true,
       musicVolume: 0.25,
       sfxVolume: 0.8
     };
-    const voices = /* @__PURE__ */ new Set(), decoded = {};
+    const voices = /* @__PURE__ */ new Map(), decoded = {};
     const level = () => settings2.music && !quiet && !ad ? settings2.musicVolume * (result ? 0.1 : 0.52) : 0;
     function ramp(bus, value, time = ctx.currentTime) {
       bus.gain.cancelScheduledValues(time);
@@ -3254,12 +3254,17 @@ for(const [key,uri] of Object.entries(files48)){
       }
       ramp(music, level());
       ramp(fx, settings2.sfx && !quiet && !ad ? settings2.sfxVolume : 0);
+      ramp(ui, settings2.sfx && !ad && !document.hidden ? settings2.sfxVolume : 0);
       if (!settings2.sfx || quiet || ad) {
-        for (const v of voices) v.stop();
-        voices.clear();
+        for (const [v, entry] of voices) {
+          if (entry.key === "ui" && settings2.sfx && !ad && !document.hidden) continue;
+          fade(entry, ctx.currentTime + 0.012);
+          voices.delete(v);
+        }
+        nextBurst = 0;
         chain = result = null;
       }
-      if (quiet || ad) ctx.suspend().catch(() => {
+      if (quiet && !voices.size || ad) ctx.suspend().catch(() => {
       });
       else if (ctx.state !== "running") ctx.resume().catch(() => {
       });
@@ -3281,6 +3286,8 @@ for(const [key,uri] of Object.entries(files48)){
       limiter.connect(ctx.destination);
       music = ctx.createGain();
       fx = ctx.createGain();
+      ui = ctx.createGain();
+      ui.connect(limiter);
       music.gain.value = fx.gain.value = 0;
       music.connect(limiter);
       fx.connect(limiter);
@@ -3288,6 +3295,10 @@ for(const [key,uri] of Object.entries(files48)){
         file.then(async (data2) => {
           if (!data2) throw Error("Missing " + key2);
           const b = decoded[key2] = key2 !== "music" && effectPCM(ctx, data2) || await ctx.decodeAudioData(data2);
+          if (key2 === "tap" && waitingUI) {
+            waitingUI = false;
+            play2("ui");
+          }
           if (key2 !== "music" || song) return;
           song = ctx.createBufferSource();
           song.buffer = b;
@@ -3314,36 +3325,49 @@ for(const [key,uri] of Object.entries(files48)){
       entry.voice.stop(end);
     }
     function play2(name, combo = 1, delay = 0) {
-      const key2 = name;
-      if (!tracks[key2] || !ctx || quiet || ad || !settings2.sfx) return;
-      if (key2 === "combo" && combo < 2) return;
+      const key2 = name === "ui" ? "tap" : name;
+      const control = name === "ui";
+      if (!tracks[key2] || !ctx || quiet && !control || document.hidden || ad || !settings2.sfx) return;
+      if (control && ctx.state !== "running") ctx.resume().catch(() => {
+      });
       const buffer = decoded[key2];
-      if (!buffer) return;
+      if (!buffer) {
+        if (control) waitingUI = true;
+        return;
+      }
       const outcome = key2 === "win" || key2 === "lose";
       if (outcome && result) return;
+      const now = ctx.currentTime;
       if (voices.size >= 8) {
-        const old = [...voices].find((v) => v.buffer === decoded.tap) ?? [...voices].find((v) => v !== result?.voice);
-        if (!old) return;
-        old.stop();
-        voices.delete(old);
+        const old = [...voices.values()].find((v) => v.key === "tap" || v.key === "ui");
+        if (old) {
+          fade(old, now + 0.012);
+          voices.delete(old.voice);
+        }
       }
-      const t = ctx.currentTime + delay;
-      const burst = ["combo", "match", "eliminate", "remove", "shuffle"].includes(key2);
-      if ((burst || outcome) && chain) fade(chain, Math.max(t, ctx.currentTime + 0.025));
+      const burst = key2 === "combo" || key2 === "match";
+      let t = now + delay;
+      if (burst) {
+        t = Math.max(t, nextBurst);
+        nextBurst = t + 0.09;
+        if (chain) fade(chain, Math.max(now + 0.012, t));
+      }
       const voice = ctx.createBufferSource(), bus = ctx.createGain();
       voice.buffer = buffer;
-      if (key2 === "combo") voice.playbackRate.value = [1, 1.12, 1.25][Math.min(2, combo - 2)];
+      if (key2 === "combo") voice.playbackRate.value = combo >= 4 ? 1.25 : combo === 3 ? 1.12 : 1;
       bus.gain.value = mix[name];
       voice.connect(bus);
-      bus.connect(fx);
+      bus.connect(control ? ui : fx);
       if (burst) chain = { voice, bus };
       if (outcome) {
         result = { voice, bus };
         ramp(music, level());
       }
-      voices.add(voice);
+      voices.set(voice, { voice, bus, key: name });
       voice.onended = () => {
         voices.delete(voice);
+        if (quiet && !voices.size) ctx.suspend().catch(() => {
+        });
         if (result?.voice === voice) {
           result = null;
           music.gain.setTargetAtTime(level(), ctx.currentTime, 0.22);
@@ -3499,7 +3523,7 @@ for(const [key,uri] of Object.entries(files48)){
       const streak = combo;
       const burstMs = 215;
       const skipBurst = reduced() || live > 24;
-      if (action !== "Eliminate") {
+      if (action !== "Eliminate" || streak >= 2) {
         const chained = streak >= 2;
         Sound.play(
           chained ? "combo" : "match",
@@ -3855,11 +3879,13 @@ for(const [key,uri] of Object.entries(files48)){
     );
   });
   window.addEventListener("pageshow", syncClock);
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("button:enabled:not(.tile), #hint")) Sound.play("ui");
+  }, true);
   document.addEventListener(
     "pointerdown",
     (e) => {
       void Sound.unlock();
-      if (e.target.closest("button:not(.tile)")) Sound.play("ui");
     },
     { capture: true }
   );
