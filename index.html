@@ -2725,6 +2725,9 @@ for(const [key,uri] of Object.entries(files48)){
  files48[key]=URL.createObjectURL(new Blob([bytes],{type:uri.slice(5,uri.indexOf(';'))}));
 }
 (() => {
+  // src/testing.mjs
+  var audioTest = true;
+
   // src/bank.mjs
   var tracks = {
     music: "C1.mp3",
@@ -3609,7 +3612,7 @@ for(const [key,uri] of Object.entries(files48)){
     }
   }
   function use(g, stock, name, id) {
-    if (g.status !== "playing" || !(stock[name] > 0)) return false;
+    if (g.status !== "playing" || !audioTest && !(stock[name] > 0)) return false;
     let next = copy(g);
     if (name === "Bomb") {
       const target2 = next.board.get(id);
@@ -3626,16 +3629,17 @@ for(const [key,uri] of Object.entries(files48)){
     else return false;
     if (!next) return false;
     Object.assign(g, next);
-    stock[name]--;
+    if (!audioTest) stock[name]--;
     return true;
   }
 
   // src/save.mjs
-  var key = "cuties.phase2.v1";
+  var normalKey = "cuties.phase2.v1";
+  var key = audioTest ? normalKey + ".audio-test" : normalKey;
   var maxLevel = Math.max(...Object.keys(levels).map(Number));
   function load() {
     try {
-      const data2 = JSON.parse(localStorage.getItem(key));
+      const data2 = JSON.parse(localStorage.getItem(key) ?? (audioTest ? localStorage.getItem(normalKey) : null));
       if (!data2 || data2.version !== 1) throw Error();
       const stock = {};
       for (const k of Object.keys(initial)) {
@@ -3920,7 +3924,7 @@ for(const [key,uri] of Object.entries(files48)){
     list.className = "stock-list";
     for (const [name, n] of Object.entries(data.stock)) {
       const row = document.createElement("div");
-      row.innerHTML = icon(name) + "<span>" + name + "</span><strong>" + n + " / 10" + (n === 10 ? " \xB7 MAX" : "") + "</strong>";
+      row.innerHTML = icon(name) + "<span>" + name + "</span><strong>" + (audioTest ? "\u221E" : n + " / 10" + (n === 10 ? " \xB7 MAX" : "")) + "</strong>";
       list.append(row);
     }
     $("#options").insertBefore(list, $("#options button"));
@@ -4158,8 +4162,10 @@ for(const [key,uri] of Object.entries(files48)){
     for (const [name, n] of Object.entries(data.stock)) {
       const el = $("#" + name);
       const counter = el.querySelector("b");
-      if (counter.textContent !== String(n)) counter.textContent = n;
-      if (el.disabled !== !n) el.disabled = !n;
+      const count = audioTest ? "\u221E" : String(n);
+      if (counter.textContent !== count) counter.textContent = count;
+      const disabled = !audioTest && !n;
+      if (el.disabled !== disabled) el.disabled = disabled;
       el.classList.toggle(
         "active",
         name === "Bomb" && bomb || name === "Eliminate" && eliminating
