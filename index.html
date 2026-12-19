@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V4.8.3</title>
-    <meta name="game-version" content="4.6" />
+    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V4.8.4</title>
+    <meta name="game-version" content="4.8.4" />
     <style>* {
   box-sizing: border-box;
   touch-action: manipulation;
@@ -2662,6 +2662,16 @@ dialog[data-result]:not([data-result=""]) #options button:first-of-type{
   dialog[data-result]:not([data-result=""]) #options button{padding:5px;min-height:36px}
 }
 @media (prefers-reduced-motion:reduce){#options .result-art img{animation:none!important}}
+
+#home .links {gap:2%;width:min(95vw,88dvh,680px)}
+#home .links button {width:30%;font-size:clamp(12px,min(3.4vw,2.6dvh),20px);line-height:1.05}
+#home .links #booster-shop {width:36%}
+#home .links #level-select {background:linear-gradient(#fff2bb,#ffda80 52%,#eeab49)}
+#options.dev-levels,#options.dev-pause {grid-template-columns:repeat(2,minmax(0,1fr));padding:5px 4px 10px;overflow:auto;max-height:60dvh;touch-action:pan-y}
+#options.dev-levels {grid-template-columns:repeat(4,minmax(0,1fr))}
+#options.dev-levels button,#options.dev-pause button {padding:6px 2px;font-size:clamp(13px,3.6vw,16px)}
+#options.dev-levels button[aria-current] {outline:3px solid #914818}
+#options.dev-levels button:last-child,#options.dev-pause button:last-child:nth-child(odd){grid-column:1/-1}
 </style>
   </head>
   <body>
@@ -2725,7 +2735,43 @@ for(const [key,uri] of Object.entries(files48)){
  files48[key]=URL.createObjectURL(new Blob([bytes],{type:uri.slice(5,uri.indexOf(';'))}));
 }
 (() => {
+  // src/developer.mjs
+  function installDeveloper({ levels: levels2, data: data2, panel: panel2, play: play2, goHome: goHome2, restart: restart2, force }) {
+    const ids = Object.keys(levels2).map(Number).sort((a, b) => a - b);
+    function select() {
+      panel2("Level Select", {
+        ...Object.fromEntries(ids.map((n) => [n, () => play2(n)])),
+        Home: goHome2
+      });
+      const options = document.querySelector("#options");
+      options.classList.add("dev-levels");
+      const current = options.children[ids.indexOf(data2.level)];
+      current?.setAttribute("aria-current", "true");
+      current?.scrollIntoView({ block: "nearest" });
+    }
+    const entry = document.createElement("button");
+    entry.textContent = "Level Select";
+    entry.id = "level-select";
+    entry.onclick = select;
+    document.querySelector(".links").prepend(entry);
+    document.querySelector("#pause").onclick = () => {
+      const i = ids.indexOf(data2.level);
+      panel2("Paused", {
+        Resume: null,
+        Restart: restart2,
+        ...i > 0 && { "Previous Level": () => play2(ids[i - 1]) },
+        ...i + 1 < ids.length && { "Next Level": () => play2(ids[i + 1]) },
+        "Level Select": select,
+        "Main Menu": goHome2,
+        "Force Victory": () => force("won"),
+        "Force Defeat": () => force("lost")
+      });
+      document.querySelector("#options").classList.add("dev-pause");
+    };
+  }
+
   // src/testing.mjs
+  var developer = true;
   var audioTest = true;
 
   // src/bank.mjs
@@ -3638,11 +3684,11 @@ for(const [key,uri] of Object.entries(files48)){
 
   // src/save.mjs
   var normalKey = "cuties.phase2.v1";
-  var key = audioTest ? normalKey + ".audio-test" : normalKey;
+  var key = developer ? "cuties.developer.v1" : audioTest ? normalKey + ".audio-test" : normalKey;
   var maxLevel = Math.max(...Object.keys(levels).map(Number));
   function load() {
     try {
-      const data2 = JSON.parse(localStorage.getItem(key) ?? (audioTest ? localStorage.getItem(normalKey) : null));
+      const data2 = JSON.parse(localStorage.getItem(key) ?? (audioTest && !developer ? localStorage.getItem(normalKey) : null));
       if (!data2 || data2.version !== 1) throw Error();
       const stock = {};
       for (const k of Object.keys(initial)) {
@@ -3820,11 +3866,12 @@ for(const [key,uri] of Object.entries(files48)){
     }
   }
   function play(n) {
-    if (!levels[n] || n > data.unlocked) return;
+    if (!levels[n] || !developer && n > data.unlocked) return;
     home.hidden = true;
     document.body.classList.add("in-game");
     screen.hidden = false;
     data.level = n;
+    if (developer) data.unlocked = n;
     persist();
     layout = generate(n);
     game = start(layout.tiles, [], layout.grass);
@@ -3844,6 +3891,7 @@ for(const [key,uri] of Object.entries(files48)){
   }
   function panel(title, actions, detail) {
     const win = title === "Level Complete!", loss = title === "Tray full!";
+    $("#options").className = "";
     modal.dataset.result = win ? "won" : loss ? "lost" : "";
     $("h2").textContent = title;
     $("#options").replaceChildren();
@@ -3897,7 +3945,7 @@ for(const [key,uri] of Object.entries(files48)){
     $("#home-sound").setAttribute("aria-pressed", String(data.music || data.sfx));
   }
   function goHome() {
-    if (game?.status === "won" && levels[data.level + 1]) data.level++;
+    if (!developer && game?.status === "won" && levels[data.level + 1]) data.level++;
     bomb = false;
     eliminating = false;
     document.body.classList.remove("in-game");
@@ -4127,7 +4175,7 @@ for(const [key,uri] of Object.entries(files48)){
   $("#hint").onkeydown = (e) => {
     if (e.key === "Enter" || e.key === " ") hint();
   };
-  function refresh(message) {
+  function refresh(message, forced = false) {
     clearHint();
     for (const [id, el] of nodes)
       if (!game.board.has(id)) {
@@ -4193,8 +4241,8 @@ for(const [key,uri] of Object.entries(files48)){
     if (game.status === "won" && !roundRecorded) {
       roundRecorded = true;
       syncClock();
-      const elapsed = clock.elapsed(), result = recordBest(data.bestTimes, data.level, elapsed);
-      if (levels[data.level + 1])
+      const elapsed = clock.elapsed(), result = forced ? { best: data.bestTimes[data.level] } : recordBest(data.bestTimes, data.level, elapsed);
+      if (!developer && levels[data.level + 1])
         data.unlocked = Math.max(data.unlocked, data.level + 1);
       persist();
       renderClock();
@@ -4209,6 +4257,17 @@ for(const [key,uri] of Object.entries(files48)){
       );
       Effects.win(modal);
     }
+  }
+  if (true) {
+    installDeveloper({ levels, data, panel, play, goHome, restart, force(status) {
+      if (game?.status !== "playing" || roundRecorded) return;
+      game.status = status;
+      if (status === "won") {
+        game.board.clear();
+        game.tray.length = 0;
+      }
+      refresh(void 0, true);
+    } });
   }
   persist();
   updateHome();
