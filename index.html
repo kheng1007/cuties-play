@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.0</title>
-    <meta name="game-version" content="5.0" />
+    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.1</title>
+    <meta name="game-version" content="5.1" />
     <style>* {
   box-sizing: border-box;
   touch-action: manipulation;
@@ -2573,7 +2573,8 @@ for(const [key,uri] of Object.entries(files48)){
 }
 (() => {
   // src/difficulty.mjs
-  var targets = [2, 9, 6, 8, 5, 7, 10, 6, 9, 8];
+  var targets = [2, 7, 6, 7.5, 5, 6.5, 8.5, 6, 8, 7.5];
+  var maximum = 8.5;
   function random(seed) {
     return () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32;
   }
@@ -2581,83 +2582,83 @@ for(const [key,uri] of Object.entries(files48)){
     ["Meadow", 4, 42, 0, [12], 1, []],
     [
       "Twin peaks",
-      10,
-      817,
-      3,
-      [24, 23, 22, 21, 18],
-      5,
-      ["15", "012456", "0156", "0145", "0156", "012456", "15"]
+      7,
+      820,
+      2,
+      [36, 31, 25, 16],
+      2,
+      ["0156", "012456", "012456", "0156", "0156", "012456", "012456", "0156"]
     ],
     [
       "Lagoon",
-      7,
+      6,
       305,
       2,
-      [34, 31, 25],
+      [36, 32, 22],
       2,
       ["12345", "012456", "0156", "016", "056", "0156", "012456", "12345"]
     ],
     [
       "Pyramid",
-      9,
+      8,
       408,
-      4,
-      [32, 30, 26, 22, 16],
-      4,
+      3,
+      [36, 34, 32, 24],
+      2,
       ["3", "23", "234", "12345", "12345", "0123456", "0123456", "0123456"]
     ],
     [
       "River",
       6,
-      519,
+      523,
       1,
-      [32, 25, 15],
-      2,
+      [35, 25, 12],
+      1,
       ["0123", "12345", "23456", "3456", "2345", "1234", "0123", "01234"]
     ],
     [
       "Cross",
-      8,
+      7,
       611,
-      3,
-      [32, 29, 24, 17],
-      3,
+      2,
+      [36, 30, 21, 15],
+      2,
       ["234", "234", "12345", "0123456", "0123456", "12345", "234", "234"]
     ],
     [
       "Hourglass",
-      10,
-      713,
-      5,
-      [24, 23, 22, 21, 20, 19, 18],
-      6,
-      ["0123456", "1245", "23", "3", "3", "34", "1245", "0123456"]
+      8,
+      717,
+      3,
+      [36, 34, 31, 26, 20],
+      3,
+      ["0123456", "0123456", "12345", "23", "34", "12345", "0123456", "0123456"]
     ],
     [
       "Wings",
       7,
-      823,
+      826,
       2,
-      [34, 30, 26],
+      [39, 30, 21],
       2,
       ["0156", "012456", "0123456", "12345", "234", "0123456", "012456", "0156"]
     ],
     [
       "Fork",
-      10,
-      987,
-      4,
-      [28, 26, 25, 24, 23, 21],
-      5,
-      ["0156", "0156", "1245", "12345", "234", "234", "234", "12345"]
+      8,
+      999,
+      3,
+      [36, 34, 30, 27, 20],
+      2,
+      ["012456", "0156", "012456", "12345", "234", "234", "12345", "0123456"]
     ],
     [
       "Diamond",
       8,
-      1021,
-      4,
-      [32, 30, 26, 22, 19],
-      4,
+      1026,
+      3,
+      [37, 34, 31, 27],
+      2,
       ["23", "12345", "0123456", "0123456", "0123456", "12345", "234", "3"]
     ]
   ];
@@ -2665,8 +2666,8 @@ for(const [key,uri] of Object.entries(files48)){
     return Object.fromEntries(designs.map(([shape, kinds, seed, plants, layers, window2, mask], i) => {
       const count = layers.reduce((a, b) => a + b);
       const cells2 = mask.flatMap((row, r) => [...row].map((c) => [Number(c), r]));
-      if (count % 3 || i && layers.some((n) => n > cells2.length)) throw Error("Invalid design " + shape);
-      const align = [0, 0.75, 0.12, 0.32, 0, 0.38, 0.94, 0.15, 0.71, 0.46][i];
+      if (!(targets[i] <= maximum) || count % 3 || i && layers.some((n) => n > cells2.length)) throw Error("Invalid design " + shape);
+      const align = [0, 0.25, 0.15, 0.24, 0.1, 0.2, 0.34, 0.16, 0.31, 0.23][i];
       return [i + 1, { align, shape, seed, grass: plants * 5, layers, window: window2, cells: cells2, count, animals: animals.slice(0, kinds) }];
     }));
   }
@@ -3270,6 +3271,38 @@ for(const [key,uri] of Object.entries(files48)){
     return point;
   }
 
+  // src/recognition.mjs
+  function facePoints(t) {
+    const a = t.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return [-15, -42, 12].flatMap((v) => [0, -26, 26].map((u) => [t.x + size / 2 + c * u - s * v, t.y + tall / 2 + s * u + c * v]));
+  }
+  function readable(g, t) {
+    let covered = 0;
+    for (const [i, p] of facePoints(t).entries()) {
+      if (hit(g, ...p) !== t && (i < 3 || ++covered > 2)) return false;
+    }
+    return true;
+  }
+  function settle(tiles, plants, width, height) {
+    const placed = [];
+    for (const plant of plants) {
+      let found = false;
+      for (let i = 0; i < 320; i++) {
+        const angle = i * 2.4, r = 18 * Math.sqrt(i);
+        const x = Math.max(0, Math.min(width - plant.w, plant.x + r * Math.cos(angle)));
+        const y = Math.max(0, Math.min(height - plant.h, plant.y + r * Math.sin(angle)));
+        if (placed.some((p) => Math.abs(p.x - x) < 120 && Math.abs(p.y - y) < 72)) continue;
+        const candidate = { ...plant, x, y }, grass = [...placed, candidate];
+        if (tiles.some((t) => Math.abs(t.x + size / 2 - x - plant.w / 2) < 145 && Math.abs(t.y + tall / 2 - y - plant.h / 2) < 120 && !readable({ board: [t], grass }, t))) continue;
+        placed.push(candidate);
+        found = true;
+        break;
+      }
+      if (!found) return null;
+    }
+    return placed;
+  }
+
   // src/spread.mjs
   function spread(source, aspect = 0.66) {
     const { tiles, grass } = source;
@@ -3316,7 +3349,7 @@ for(const [key,uri] of Object.entries(files48)){
       width,
       height,
       tiles: placed.map(({ point }) => ({ ...point })),
-      grass: plants
+      grass: settle(placed.map(({ point }) => ({ ...point })), plants, width, height) ?? plants
     };
   }
 
@@ -3400,7 +3433,17 @@ for(const [key,uri] of Object.entries(files48)){
           grass: false
         });
       }
-      path.unshift(...shuffle(tiles.filter((t) => t.z === z).map((t) => t.id)));
+      const row = shuffle(tiles.filter((t) => t.z === z));
+      if (tutorial) {
+        path.push(...row.map((t) => t.id));
+        return;
+      }
+      const ordered = [];
+      while (row.length) {
+        const i = row.findIndex((t) => !row.some((o) => o.id > t.id && Math.hypot(o.x - t.x, o.y - t.y) < 210));
+        ordered.push(row.splice(i, 1)[0].id);
+      }
+      path.unshift(...ordered);
     });
     const sideways = shuffle([...tiles]).slice(0, Math.round(count * 0.15));
     for (const t of sideways) t.angle = 90 + (Math.abs(t.angle) > 9 ? t.angle / 2 : 0);
@@ -3433,17 +3476,7 @@ for(const [key,uri] of Object.entries(files48)){
     if (tiles.length !== level.count || game2.board.size !== level.count || level.animals.some((kind) => !tiles.some((t) => t.kind === kind))) return false;
     return path.every((id) => {
       const t = game2.board.get(id);
-      if (!t) return false;
-      const shape = polygon(t);
-      const cx = t.x + size / 2;
-      const cy = t.y + tall / 2;
-      if (hit(game2, cx, cy) === t) return pick(game2, id, [cx, cy]);
-      for (const [x, y] of shape) {
-        const p = [x * 0.8 + cx * 0.2, y * 0.8 + cy * 0.2];
-        if (hit(game2, ...p) === t) return pick(game2, id, p);
-      }
-      const point = exposed(game2, t);
-      return point && pick(game2, id, point);
+      return t && readable(game2, t) && pick(game2, id, facePoints(t)[0]);
     }) && game2.status === "won";
   }
   function placeGrass(level, layout2) {
