@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V4.9.1</title>
-    <meta name="game-version" content="4.9.1" />
+    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.0</title>
+    <meta name="game-version" content="5.0" />
     <style>* {
   box-sizing: border-box;
   touch-action: manipulation;
@@ -2507,6 +2507,8 @@ dialog[data-result]:not([data-result=""]) #options button:first-of-type{
 #options.dev-levels button,#options.dev-pause button {padding:6px 2px;font-size:clamp(13px,3.6vw,16px)}
 #options.dev-levels button[aria-current] {outline:3px solid #914818}
 #options.dev-levels button:last-child,#options.dev-pause button:last-child:nth-child(odd){grid-column:1/-1}
+#options.dev-pause .round-time {grid-column:1/-1}
+#options.dev-pause button:nth-of-type(odd):last-child {grid-column:1/-1}
 </style>
   </head>
   <body>
@@ -2570,8 +2572,143 @@ for(const [key,uri] of Object.entries(files48)){
  files48[key]=URL.createObjectURL(new Blob([bytes],{type:uri.slice(5,uri.indexOf(';'))}));
 }
 (() => {
+  // src/difficulty.mjs
+  var targets = [2, 9, 6, 8, 5, 7, 10, 6, 9, 8];
+  function random(seed) {
+    return () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32;
+  }
+  var designs = [
+    ["Meadow", 4, 42, 0, [12], 1, []],
+    [
+      "Twin peaks",
+      10,
+      817,
+      3,
+      [24, 23, 22, 21, 18],
+      5,
+      ["15", "012456", "0156", "0145", "0156", "012456", "15"]
+    ],
+    [
+      "Lagoon",
+      7,
+      305,
+      2,
+      [34, 31, 25],
+      2,
+      ["12345", "012456", "0156", "016", "056", "0156", "012456", "12345"]
+    ],
+    [
+      "Pyramid",
+      9,
+      408,
+      4,
+      [32, 30, 26, 22, 16],
+      4,
+      ["3", "23", "234", "12345", "12345", "0123456", "0123456", "0123456"]
+    ],
+    [
+      "River",
+      6,
+      519,
+      1,
+      [32, 25, 15],
+      2,
+      ["0123", "12345", "23456", "3456", "2345", "1234", "0123", "01234"]
+    ],
+    [
+      "Cross",
+      8,
+      611,
+      3,
+      [32, 29, 24, 17],
+      3,
+      ["234", "234", "12345", "0123456", "0123456", "12345", "234", "234"]
+    ],
+    [
+      "Hourglass",
+      10,
+      713,
+      5,
+      [24, 23, 22, 21, 20, 19, 18],
+      6,
+      ["0123456", "1245", "23", "3", "3", "34", "1245", "0123456"]
+    ],
+    [
+      "Wings",
+      7,
+      823,
+      2,
+      [34, 30, 26],
+      2,
+      ["0156", "012456", "0123456", "12345", "234", "0123456", "012456", "0156"]
+    ],
+    [
+      "Fork",
+      10,
+      987,
+      4,
+      [28, 26, 25, 24, 23, 21],
+      5,
+      ["0156", "0156", "1245", "12345", "234", "234", "234", "12345"]
+    ],
+    [
+      "Diamond",
+      8,
+      1021,
+      4,
+      [32, 30, 26, 22, 19],
+      4,
+      ["23", "12345", "0123456", "0123456", "0123456", "12345", "234", "3"]
+    ]
+  ];
+  function makeLevels(animals) {
+    return Object.fromEntries(designs.map(([shape, kinds, seed, plants, layers, window2, mask], i) => {
+      const count = layers.reduce((a, b) => a + b);
+      const cells2 = mask.flatMap((row, r) => [...row].map((c) => [Number(c), r]));
+      if (count % 3 || i && layers.some((n) => n > cells2.length)) throw Error("Invalid design " + shape);
+      const align = [0, 0.75, 0.12, 0.32, 0, 0.38, 0.94, 0.15, 0.71, 0.46][i];
+      return [i + 1, { align, shape, seed, grass: plants * 5, layers, window: window2, cells: cells2, count, animals: animals.slice(0, kinds) }];
+    }));
+  }
+  function deal(triples, window2, rng) {
+    const result = [], pending2 = /* @__PURE__ */ new Map();
+    const stock = triples.slice();
+    let held = 0;
+    while (stock.length || held) {
+      const active = [...pending2.keys()];
+      const fresh = stock.findIndex((k) => !pending2.has(k));
+      let kind;
+      if (fresh >= 0 && held < Math.min(5, window2) && (active.length === 0 || rng() < 0.75)) {
+        kind = stock.splice(fresh, 1)[0];
+      } else {
+        const pairs = active.filter((k) => pending2.get(k) === 2);
+        const choices = held === 6 && pairs.length ? pairs : active;
+        kind = choices[Math.floor(rng() * choices.length)];
+      }
+      if (held === 6 && pending2.get(kind) !== 2) throw Error("Tray overflow");
+      const n = (pending2.get(kind) || 0) + 1;
+      if (n === 3) {
+        pending2.delete(kind);
+        held -= 2;
+      } else {
+        pending2.set(kind, n);
+        held++;
+      }
+      result.push(kind);
+    }
+    return result;
+  }
+
+  // src/testing.mjs
+  var developer = true;
+  var audioTest = true;
+  var unlimited = audioTest;
+  function setUnlimited(value) {
+    if (developer) unlimited = !!value;
+  }
+
   // src/developer.mjs
-  function installDeveloper({ levels: levels2, data: data2, panel: panel2, play: play2, goHome: goHome2, restart: restart2, force }) {
+  function installDeveloper({ levels: levels2, data: data2, panel: panel2, play: play2, goHome: goHome2, restart: restart2, toggle, force }) {
     const ids = Object.keys(levels2).map(Number).sort((a, b) => a - b);
     function select() {
       panel2("Level Select", {
@@ -2591,6 +2728,7 @@ for(const [key,uri] of Object.entries(files48)){
     document.querySelector(".links").prepend(entry);
     document.querySelector("#pause").onclick = () => {
       const i = ids.indexOf(data2.level);
+      const level = levels2[data2.level];
       panel2("Paused", {
         Resume: null,
         Restart: restart2,
@@ -2598,16 +2736,16 @@ for(const [key,uri] of Object.entries(files48)){
         ...i + 1 < ids.length && { "Next Level": () => play2(ids[i + 1]) },
         "Level Select": select,
         "Main Menu": goHome2,
+        [unlimited ? "Unlimited \xB7 On" : "Unlimited \xB7 Off"]: () => {
+          toggle();
+          document.querySelector("#pause").onclick();
+        },
         "Force Victory": () => force("won"),
         "Force Defeat": () => force("lost")
-      });
+      }, "Level " + data2.level + " \xB7 Target " + targets[data2.level - 1] + "/10 \xB7 " + level.count + " tiles \xB7 " + level.animals.length + " animals");
       document.querySelector("#options").classList.add("dev-pause");
     };
   }
-
-  // src/testing.mjs
-  var developer = true;
-  var audioTest = true;
 
   // src/bank.mjs
   var tracks = {
@@ -3008,27 +3146,7 @@ for(const [key,uri] of Object.entries(files48)){
   var roster = ["Cat", "Tiger", "Lion", "Panda", "Rabbit", "Dalmatian", "Elephant", "Koala", "Bear", "Monkey", "Chick", "Pig"];
   var initial = { Shuffle: 3, Eliminate: 3, Remove: 5 };
   var limit = 10;
-  var animals = ["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion"];
-  var spec = (count, kinds, rows, seed, grass = 0) => ({
-    count,
-    animals: animals.slice(0, kinds),
-    rows,
-    seed,
-    grass
-  });
-  var three = [[6, 7, 7, 7, 7, 7, 6], [5, 6, 6, 6, 6, 6, 5], [3, 5, 5, 5, 3]];
-  var four = [...three, [3, 3, 3, 3]];
-  var five = [...four, [4, 5, 6, 6, 5, 4]];
-  var levels = {
-    1: spec(12, 4, [[3, 4, 3, 2]], 42),
-    2: spec(108, 6, three, 817),
-    3: spec(120, 6, four, 305, 20),
-    4: spec(120, 7, four, 408, 16),
-    5: spec(150, 8, five, 519, 0),
-    6: spec(108, 6, three, 611, 8),
-    7: spec(135, 7, [...three, [4, 5, 6, 7, 5]], 713, 18),
-    8: spec(150, 8, five, 821, 20)
-  };
+  var levels = makeLevels(["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion", "Bear", "Monkey"]);
 
   // src/tuft-outline.mjs
   var contour = [[124, 2], [144, 3], [165, 14], [186, 37], [205, 72], [222, 51], [234, 47], [252, 48], [240, 57], [234, 71], [245, 78], [250, 89], [261, 88], [257, 75], [265, 76], [275, 85], [296, 60], [322, 48], [354, 49], [376, 62], [378, 70], [354, 65], [331, 72], [318, 101], [335, 94], [352, 96], [339, 106], [361, 99], [383, 101], [412, 116], [421, 127], [423, 136], [404, 128], [379, 125], [368, 127], [351, 138], [355, 145], [376, 157], [392, 156], [385, 166], [391, 186], [371, 174], [352, 174], [359, 195], [356, 218], [336, 191], [321, 184], [305, 181], [309, 188], [308, 197], [306, 200], [297, 198], [297, 203], [277, 199], [271, 209], [275, 223], [272, 237], [268, 237], [248, 215], [220, 209], [210, 203], [197, 215], [198, 246], [194, 246], [176, 230], [162, 198], [154, 201], [128, 225], [127, 208], [134, 188], [107, 183], [83, 197], [87, 180], [95, 173], [113, 167], [98, 156], [74, 152], [47, 169], [51, 151], [64, 139], [92, 129], [118, 132], [109, 120], [88, 115], [89, 112], [109, 106], [136, 112], [125, 92], [106, 87], [106, 84], [121, 77], [136, 77], [154, 88], [139, 48], [125, 32], [101, 33], [78, 50], [81, 36], [90, 21], [104, 9]];
@@ -3109,9 +3227,14 @@ for(const [key,uri] of Object.entries(files48)){
   }
   function exposed(game2, t) {
     if (!t || !game2.board.has(t.id)) return null;
-    const center = [t.x + size / 2, t.y + tall / 2], masks = [];
+    const center = [t.x + size / 2, t.y + tall / 2], masks = [], columns = /* @__PURE__ */ new Set();
     for (const o of game2.board.values()) {
-      if (above(o, t) && Math.abs(o.x - t.x) < radius * 2 && Math.abs(o.y - t.y) < radius * 2) masks.push(polygon(o));
+      if (above(o, t) && o.x === t.x && o.y === t.y && o.angle === t.angle) return null;
+      if (above(o, t) && Math.abs(o.x - t.x) < radius * 2 && Math.abs(o.y - t.y) < radius * 2) {
+        const footprint = o.x + "," + o.y + "," + o.angle;
+        if (!columns.has(footprint)) masks.push(polygon(o));
+        columns.add(footprint);
+      }
     }
     const foliage = [];
     for (const plant of game2.grass || []) {
@@ -3169,7 +3292,7 @@ for(const [key,uri] of Object.entries(files48)){
       for (const item of placed) {
         const p = item.point;
         const k = 2 * (p[start2] - lo) / (hi - lo) - 1;
-        const drift = tutorial ? 0 : 0.08 + 0.035 * p.z;
+        const drift = tutorial ? 0 : 0.08 + 0.035 * (p.driftLayer ?? p.z);
         const v = k * (1 + drift * (1 - k * k));
         const edge = item[span] + 1;
         const center = Math.max(
@@ -3242,39 +3365,41 @@ for(const [key,uri] of Object.entries(files48)){
   // src/levels.mjs
   var size2 = 96;
   var tall2 = 151;
-  function build({ rows, animals: animals2, count }, seed) {
-    let state = seed;
+  function build({ cells: cells2, layers, animals, count, window: window2, align }, seed) {
+    const rng = random(seed);
     function shuffle(items) {
       for (let i = items.length - 1; i > 0; i--) {
-        state = Math.imul(state, 1664525) + 1013904223 >>> 0;
-        const j = Math.floor(state / 2 ** 32 * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [items[i], items[j]] = [items[j], items[i]];
       }
       return items;
     }
-    const jitter = (range) => {
-      state = Math.imul(state, 1664525) + 1013904223 >>> 0;
-      return (state / 2 ** 32 * 2 - 1) * range;
-    };
+    const jitter = (range) => (rng() * 2 - 1) * range;
     const tiles = [], path = [];
-    const cols = Math.max(...rows.flat()), height = rows[0].length;
-    const pitch = height === 4 ? 115 : 91, rowPitch = height === 4 ? 152 : 124;
-    const width = (cols - 1) * pitch + size2 + 74, boardHeight = (height - 1) * rowPitch + tall2 + 72;
-    rows.forEach((layer, z) => {
-      layer.forEach((n, r) => {
-        const shift = jitter(n === cols ? 12 : 35);
-        for (let c = 0; c < n; c++) {
-          const tilt = jitter(15), angle = Math.abs(tilt) < 5 ? 0 : tilt;
-          tiles.push({
-            id: tiles.length,
-            z,
-            angle,
-            x: 37 + ((cols - n) / 2 + c) * pitch + shift + jitter(11),
-            y: 36 + ((height - layer.length) / 2 + r) * rowPitch + [0, 28, -27, 15, -26][z] + jitter(14),
-            grass: false
-          });
+    const tutorial = count === 12, cols = tutorial ? 4 : 7;
+    const rows = tutorial ? 4 : 1 + Math.max(...cells2.map((c) => c[1]));
+    const pitch = tutorial ? 115 : 91, rowPitch = tutorial ? 152 : 124;
+    const width = (cols - 1) * pitch + size2 + 74, boardHeight = (rows - 1) * rowPitch + tall2 + 72;
+    const positions = tutorial ? [3, 4, 3, 2].flatMap((n, r) => Array.from({ length: n }, (_, c) => [c + (4 - n) / 2, r])) : cells2;
+    layers.forEach((amount, z) => {
+      const coords = tutorial ? positions : shuffle([...positions]).slice(0, amount).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      let last = -1, shift;
+      for (const [c, r] of coords) {
+        if (last !== r) {
+          shift = jitter(tutorial ? 20 : 10);
+          last = r;
         }
-      });
+        const tilt = jitter(15), angle = Math.abs(tilt) < 5 ? 0 : tilt;
+        tiles.push({
+          id: tiles.length,
+          z,
+          angle,
+          cell: r * cols + c,
+          x: 37 + c * pitch + shift + jitter(11),
+          y: 36 + r * rowPitch + jitter(14) + [0, 20, -19, 12, -13, 6, -6][z],
+          grass: false
+        });
+      }
       path.unshift(...shuffle(tiles.filter((t) => t.z === z).map((t) => t.id)));
     });
     const sideways = shuffle([...tiles]).slice(0, Math.round(count * 0.15));
@@ -3286,9 +3411,20 @@ for(const [key,uri] of Object.entries(files48)){
       t.x = bound(t.x + size2 / 2, width, span(size2, tall2)) - size2 / 2;
       t.y = bound(t.y + tall2 / 2, boardHeight, span(tall2, size2)) - tall2 / 2;
     }
-    const triples = shuffle(Array.from({ length: count / 3 }, (_, i) => animals2[i % animals2.length]));
-    triples.forEach((kind, i) => {
-      for (const id of path.slice(i * 3, i * 3 + 3)) tiles[id].kind = kind;
+    const columns = /* @__PURE__ */ new Map(), alignRoll = random(seed ^ 14255);
+    for (const t of tiles) {
+      const below = columns.get(t.cell);
+      if (below && alignRoll() < align) {
+        t.x = below.x;
+        t.y = below.y;
+        t.angle = below.angle;
+        t.driftLayer = below.driftLayer ?? below.z;
+      }
+      columns.set(t.cell, t);
+    }
+    const triples = shuffle(Array.from({ length: count / 3 }, (_, i) => animals[i % animals.length]));
+    deal(triples, window2, rng).forEach((kind, i) => {
+      tiles[path[i]].kind = kind;
     });
     return { seed, tiles, path, width, height: boardHeight, grass: [] };
   }
@@ -3296,7 +3432,17 @@ for(const [key,uri] of Object.entries(files48)){
     const game2 = start(tiles, [], grass);
     if (tiles.length !== level.count || game2.board.size !== level.count || level.animals.some((kind) => !tiles.some((t) => t.kind === kind))) return false;
     return path.every((id) => {
-      const point = exposed(game2, game2.board.get(id));
+      const t = game2.board.get(id);
+      if (!t) return false;
+      const shape = polygon(t);
+      const cx = t.x + size / 2;
+      const cy = t.y + tall / 2;
+      if (hit(game2, cx, cy) === t) return pick(game2, id, [cx, cy]);
+      for (const [x, y] of shape) {
+        const p = [x * 0.8 + cx * 0.2, y * 0.8 + cy * 0.2];
+        if (hit(game2, ...p) === t) return pick(game2, id, p);
+      }
+      const point = exposed(game2, t);
       return point && pick(game2, id, point);
     }) && game2.status === "won";
   }
@@ -3372,14 +3518,14 @@ for(const [key,uri] of Object.entries(files48)){
     const held = frequency(g.tray, kind);
     if (!held || held >= 3) return;
     const trial = copy(g);
-    const probe = copy(g), targets = [];
-    while (targets.length < 3 - held) {
+    const probe = copy(g), targets2 = [];
+    while (targets2.length < 3 - held) {
       const t = [...probe.board.values()].reverse().find((t2) => t2.kind === kind && open(probe, t2));
       if (!t) return;
-      targets.push(t);
+      targets2.push(t);
       probe.board.delete(t.id);
     }
-    if (eliminateMatch(trial, kind, targets.map((t) => t.id))) return trial;
+    if (eliminateMatch(trial, kind, targets2.map((t) => t.id))) return trial;
   }
   function randomize(items, rng) {
     for (let i = items.length - 1; i > 0; i--) {
@@ -3418,7 +3564,7 @@ for(const [key,uri] of Object.entries(files48)){
     }
   }
   function use(g, stock, name, id) {
-    if (g.status !== "playing" || !audioTest && !(stock[name] > 0)) return false;
+    if (g.status !== "playing" || !unlimited && !(stock[name] > 0)) return false;
     let next = copy(g);
     if (name === "Remove") {
       const t = next.tray.pop();
@@ -3431,7 +3577,7 @@ for(const [key,uri] of Object.entries(files48)){
     else return false;
     if (!next) return false;
     Object.assign(g, next);
-    if (!audioTest) stock[name]--;
+    if (!unlimited) stock[name]--;
     return true;
   }
 
@@ -3510,6 +3656,7 @@ for(const [key,uri] of Object.entries(files48)){
   var home = $("#home");
   var screen = $("#play-screen");
   var data = load();
+  if (developer) setUnlimited(data.unlimited !== false);
   for (const [k, v] of Object.entries({ musicVolume: 0.25, sfxVolume: 0.8 }))
     if (!Number.isFinite(data[k]) || data[k] < 0 || data[k] > 1) data[k] = v;
   var advertising = false;
@@ -3725,7 +3872,7 @@ for(const [key,uri] of Object.entries(files48)){
     list.className = "stock-list";
     for (const [name, n] of Object.entries(data.stock)) {
       const row = document.createElement("div");
-      row.innerHTML = icon(name) + "<span>" + name + "</span><strong>" + (audioTest ? "\u221E" : n + " / 10" + (n === 10 ? " \xB7 MAX" : "")) + "</strong>";
+      row.innerHTML = icon(name) + "<span>" + name + "</span><strong>" + (unlimited ? "\u221E" : n + " / 10" + (n === 10 ? " \xB7 MAX" : "")) + "</strong>";
       list.append(row);
     }
     $("#options").insertBefore(list, $("#options button"));
@@ -3953,16 +4100,16 @@ for(const [key,uri] of Object.entries(files48)){
     for (const [name, n] of Object.entries(data.stock)) {
       const el = $("#" + name);
       const counter = el.querySelector("b");
-      const count = audioTest ? "\u221E" : String(n);
+      const count = unlimited ? "\u221E" : String(n);
       if (counter.textContent !== count) counter.textContent = count;
-      const disabled = !audioTest && !n;
+      const disabled = !unlimited && !n;
       if (el.disabled !== disabled) el.disabled = disabled;
       el.classList.toggle(
         "active",
         name === "Eliminate" && eliminating
       );
     }
-    const tip = eliminating ? "Choose an animal in the tray \u2022 Tap Eliminate to cancel" : message || (game.tray.length === 6 ? "One slot left \u2022 Find a triple" : hints[data.level]);
+    const tip = eliminating ? "Choose an animal in the tray \u2022 Tap Eliminate to cancel" : message || (game.tray.length === 6 ? "One slot left \u2022 Find a triple" : hints[data.level] ?? "Tap any exposed part of a tile");
     if ($("#hint").textContent !== tip) $("#hint").textContent = tip;
     const total = layout.tiles.length, rescued = total - game.board.size - game.tray.length;
     const score = rescued + " / " + total + " rescued";
@@ -3999,7 +4146,12 @@ for(const [key,uri] of Object.entries(files48)){
     }
   }
   if (true) {
-    installDeveloper({ levels, data, panel, play, goHome, restart, force(status) {
+    installDeveloper({ levels, data, panel, play, goHome, restart, toggle() {
+      data.unlimited = !unlimited;
+      setUnlimited(data.unlimited);
+      persist();
+      refresh();
+    }, force(status) {
       if (game?.status !== "playing" || roundRecorded) return;
       game.status = status;
       if (status === "won") {
