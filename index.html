@@ -6,8 +6,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.1</title>
-    <meta name="game-version" content="5.1" />
+    <link rel="icon" href="data:,"/><title>Rescue the Cuties — V5.2</title>
+    <meta name="game-version" content="5.2" />
     <style>* {
   box-sizing: border-box;
   touch-action: manipulation;
@@ -2575,11 +2575,24 @@ for(const [key,uri] of Object.entries(files48)){
 }
 (() => {
   // src/difficulty.mjs
-  var targets = [2, 7, 6, 7.5, 5, 6.5, 8.5, 6, 8, 7.5];
-  var maximum = 8.5;
+  var cycle = [55, 65, 70, 78, 90, 95, 100, 105];
   function random(seed) {
     return () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32;
   }
+  function shuffled(items, rng) {
+    const a = [...items];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function schedule(seed) {
+    const rng = random(seed), out = [null, 75];
+    while (out.length < 100) out.push(...shuffled(cycle, rng));
+    return out.slice(0, 100);
+  }
+  var targets = schedule(520147);
   var designs = [
     ["Meadow", 4, 42, 0, [12], 1, []],
     [
@@ -2668,10 +2681,44 @@ for(const [key,uri] of Object.entries(files48)){
     return Object.fromEntries(designs.map(([shape, kinds, seed, plants, layers, window2, mask], i) => {
       const count = layers.reduce((a, b) => a + b);
       const cells2 = mask.flatMap((row, r) => [...row].map((c) => [Number(c), r]));
-      if (!(targets[i] <= maximum) || count % 3 || i && layers.some((n) => n > cells2.length)) throw Error("Invalid design " + shape);
+      if (count % 3 || i && layers.some((n) => n > cells2.length)) throw Error("Invalid design " + shape);
       const align = [0, 0.25, 0.15, 0.24, 0.1, 0.2, 0.34, 0.16, 0.31, 0.23][i];
       return [i + 1, { align, shape, seed, grass: plants * 5, layers, window: window2, cells: cells2, count, animals: animals.slice(0, kinds).concat(extras[i + 1] ?? []) }];
     }));
+  }
+  var tiers = {
+    55: [6, [35, 25, 12], 1],
+    65: [7, [36, 32, 22], 2],
+    70: [8, [36, 30, 21, 15], 2],
+    75: [8, [36, 31, 25, 16], 2],
+    78: [9, [36, 34, 32, 24], 2],
+    90: [10, [33, 31, 29, 26, 16], 3],
+    95: [11, [31, 29, 31, 29, 24], 3],
+    100: [12, [29, 27, 31, 33, 27], 3],
+    105: [12, [28, 26, 31, 34, 28], 3]
+  };
+  function campaign(templates2, roster2) {
+    const levels2 = { 1: templates2[1] };
+    const reference = targets.indexOf(100) + 1;
+    for (let n = 2; n <= 100; n++) {
+      const pct = targets[n - 1], [k, layers, plants] = tiers[pct];
+      const seed = n === reference ? 1201 : n === 2 ? 820 : 52e4 + n * 100;
+      const rng = random(seed ^ 22954);
+      const shapes = Object.values(templates2).filter((t) => t.cells.length >= Math.max(...layers));
+      const shape = n === reference ? templates2[7] : n === 2 ? templates2[2] : shapes[Math.floor(rng() * shapes.length)];
+      const ratio = pct / 100;
+      levels2[n] = {
+        ...shape,
+        seed,
+        layers,
+        count: layers.reduce((a, b) => a + b),
+        grass: plants * 5,
+        align: 0.34 * 1.35 * ratio,
+        window: 3 * 1.35 * ratio,
+        animals: n === reference ? roster2 : shuffled(roster2, rng).slice(0, k)
+      };
+    }
+    return levels2;
   }
   function deal(triples, window2, rng) {
     const result = [], pending2 = /* @__PURE__ */ new Map();
@@ -2682,14 +2729,14 @@ for(const [key,uri] of Object.entries(files48)){
       const fresh = stock.findIndex((k) => !pending2.has(k));
       let kind;
       const budget = fresh < 0 || Number.isInteger(window2) ? window2 : Math.floor(window2) + Number(rng() < window2 % 1);
-      if (fresh >= 0 && held < Math.min(5, budget) && (active.length === 0 || rng() < 0.75)) {
+      const pairs = active.filter((k) => pending2.get(k) === 2);
+      if (fresh >= 0 && !(held === 4 && !pairs.length) && held < Math.min(5, budget) && (active.length === 0 || rng() < 0.75)) {
         kind = stock.splice(fresh, 1)[0];
       } else {
-        const pairs = active.filter((k) => pending2.get(k) === 2);
-        const choices = held === 6 && pairs.length ? pairs : active;
+        const choices = held === 5 && pairs.length ? pairs : active;
         kind = choices[Math.floor(rng() * choices.length)];
       }
-      if (held === 6 && pending2.get(kind) !== 2) throw Error("Tray overflow");
+      if (held === 5 && pending2.get(kind) !== 2) throw Error("Tray overflow");
       const n = (pending2.get(kind) || 0) + 1;
       if (n === 3) {
         pending2.delete(kind);
@@ -2704,7 +2751,7 @@ for(const [key,uri] of Object.entries(files48)){
   }
 
   // src/config.mjs
-  var capacity = 7;
+  var capacity = 6;
   var size = 108;
   var depth = 30;
   var tall = 144 + depth;
@@ -2712,11 +2759,12 @@ for(const [key,uri] of Object.entries(files48)){
   var initial = { Shuffle: 3, Eliminate: 3, Remove: 5 };
   var limit = 10;
   var base = ["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion"];
-  var levels = makeLevels(base, {
+  var templates = makeLevels(base, {
     4: ["Dalmatian"],
     9: ["Dalmatian", "Bear"],
     10: ["Monkey", "Pig"]
   });
+  var levels = campaign(templates, roster);
 
   // src/tuft-outline.mjs
   var contour = [[124, 2], [144, 3], [165, 14], [186, 37], [205, 72], [222, 51], [234, 47], [252, 48], [240, 57], [234, 71], [245, 78], [250, 89], [261, 88], [257, 75], [265, 76], [275, 85], [296, 60], [322, 48], [354, 49], [376, 62], [378, 70], [354, 65], [331, 72], [318, 101], [335, 94], [352, 96], [339, 106], [361, 99], [383, 101], [412, 116], [421, 127], [423, 136], [404, 128], [379, 125], [368, 127], [351, 138], [355, 145], [376, 157], [392, 156], [385, 166], [391, 186], [371, 174], [352, 174], [359, 195], [356, 218], [336, 191], [321, 184], [305, 181], [309, 188], [308, 197], [306, 200], [297, 198], [297, 203], [277, 199], [271, 209], [275, 223], [272, 237], [268, 237], [248, 215], [220, 209], [210, 203], [197, 215], [198, 246], [194, 246], [176, 230], [162, 198], [154, 201], [128, 225], [127, 208], [134, 188], [107, 183], [83, 197], [87, 180], [95, 173], [113, 167], [98, 156], [74, 152], [47, 169], [51, 151], [64, 139], [92, 129], [118, 132], [109, 120], [88, 115], [89, 112], [109, 106], [136, 112], [125, 92], [106, 87], [106, 84], [121, 77], [136, 77], [154, 88], [139, 48], [125, 32], [101, 33], [78, 50], [81, 36], [90, 21], [104, 9]];
@@ -3081,10 +3129,10 @@ for(const [key,uri] of Object.entries(files48)){
   // src/lab.mjs
   var offsets = { A: 0, B: 5, C: 10, D: 15, E: 20, F: 35, G: 35 };
   var seeds = { A: 717, B: 813, C: 910, D: 1004, E: 1112, F: 1201, G: 1201 };
-  var labAnimals = (key2) => key2 === "G" ? roster : levels[7].animals;
+  var labAnimals = (key2) => key2 === "G" ? roster : templates[7].animals;
   function sample(key2, seed = seeds[key2]) {
-    if (key2 === "A") return generate(7);
-    const base2 = levels[7], step = offsets[key2] / 5;
+    if (key2 === "A") return generate(7, seed, valid, templates[7]);
+    const base2 = templates[7], step = offsets[key2] / 5;
     const scale = 1 + offsets[key2] / 100;
     const layers = [...base2.layers];
     layers[0] -= step;
@@ -3111,7 +3159,7 @@ for(const [key,uri] of Object.entries(files48)){
         ...Object.fromEntries(ids.map((n) => [n, () => play2(n)])),
         ...Object.fromEntries(Object.entries(offsets).map(([key2, delta]) => [
           "7" + key2 + "\n+" + delta + "%",
-          () => play2(7, { key: key2, build: () => sample(key2) })
+          () => play2(7, { key: key2, spec: { ...templates[7], animals: labAnimals(key2) }, build: () => sample(key2) })
         ])),
         Home: goHome2
       });
@@ -3128,7 +3176,7 @@ for(const [key,uri] of Object.entries(files48)){
     document.querySelector(".links").prepend(entry);
     document.querySelector("#pause").onclick = () => {
       const i = ids.indexOf(data2.level);
-      const level = levels2[data2.level];
+      const level = current() ? templates[7] : levels2[data2.level];
       panel2("Paused", {
         Resume: null,
         Restart: restart2,
@@ -3142,7 +3190,7 @@ for(const [key,uri] of Object.entries(files48)){
         },
         "Force Victory": () => force("won"),
         "Force Defeat": () => force("lost")
-      }, "Level " + data2.level + (current()?.key ?? "") + " \xB7 Target " + targets[data2.level - 1] + "/10 \xB7 " + level.count + " tiles \xB7 " + (current() ? labAnimals(current().key) : level.animals).length + " animals");
+      }, "Level " + data2.level + (current()?.key ?? "") + (current() ? " \xB7 Lab" : data2.level === 1 ? " \xB7 Tutorial" : " \xB7 Target " + targets[data2.level - 1] + "%") + " \xB7 " + level.count + " tiles \xB7 " + (current() ? labAnimals(current().key) : level.animals).length + " animals");
       document.querySelector("#options").classList.add("dev-pause");
     };
   }
@@ -3469,7 +3517,7 @@ for(const [key,uri] of Object.entries(files48)){
       const matched = before.remaining - game2.board.size - game2.tray.length;
       const slots = [...tray.children];
       if (action === "pick") {
-        const t = before.rects.get(id), pos = game2.tray.findIndex((x) => x.id === id), target2 = pos >= 0 ? before.slots[pos] : before.slots[Math.min(before.held.length, 6)];
+        const t = before.rects.get(id), pos = game2.tray.findIndex((x) => x.id === id), target2 = pos >= 0 ? before.slots[pos] : before.slots[Math.min(before.held.length, before.slots.length - 1)];
         if (t?.rect) {
           const a = center(t.rect);
           burst(a.x, a.y, "star", 4);
@@ -3801,7 +3849,7 @@ for(const [key,uri] of Object.entries(files48)){
     if (!layout || screen.hidden) return;
     const aspect = field.clientWidth / Math.max(1, field.clientHeight);
     const candidate = spread(layout, aspect);
-    if ((candidate.height !== layout.height || candidate.width !== layout.width) && valid(levels[data.level], candidate)) {
+    if ((candidate.height !== layout.height || candidate.width !== layout.width) && valid(experiment?.spec ?? levels[data.level], candidate)) {
       layout = candidate;
       const move = (t) => ({
         ...t,
@@ -3862,7 +3910,7 @@ for(const [key,uri] of Object.entries(files48)){
     resize();
     board.replaceChildren(...layout.grass.map((p) => grassArt(p, layout)));
     refresh();
-    if (experiment) resize();
+    resize();
     syncClock();
   }
   function panel(title, actions, detail) {
@@ -4188,7 +4236,7 @@ for(const [key,uri] of Object.entries(files48)){
         name === "Eliminate" && eliminating
       );
     }
-    const tip = eliminating ? "Choose an animal in the tray \u2022 Tap Eliminate to cancel" : message || (game.tray.length === 6 ? "One slot left \u2022 Find a triple" : hints[data.level] ?? "Tap any exposed part of a tile");
+    const tip = eliminating ? "Choose an animal in the tray \u2022 Tap Eliminate to cancel" : message || (game.tray.length === capacity - 1 ? "One slot left \u2022 Find a triple" : hints[data.level] ?? "Tap any exposed part of a tile");
     if ($("#hint").textContent !== tip) $("#hint").textContent = tip;
     const total = layout.tiles.length, rescued = total - game.board.size - game.tray.length;
     const score = rescued + " / " + total + " rescued";
@@ -4201,7 +4249,7 @@ for(const [key,uri] of Object.entries(files48)){
       panel(
         "Tray full!",
         { Retry: restart, Home: goHome },
-        "All 7 slots are full. Let\u2019s try another path!"
+        "All 6 slots are full. Let\u2019s try another path!"
       );
     }
     if (game.status === "won" && !roundRecorded) {
