@@ -2503,12 +2503,13 @@ dialog[data-result]:not([data-result=""]) #options button:first-of-type{
 #home .links #booster-shop {width:36%}
 #home .links #level-select {background:linear-gradient(#fff2bb,#ffda80 52%,#eeab49)}
 #options.dev-levels,#options.dev-pause {grid-template-columns:repeat(2,minmax(0,1fr));padding:5px 4px 10px;overflow:auto;max-height:60dvh;touch-action:pan-y}
-#options.dev-levels {grid-template-columns:repeat(4,minmax(0,1fr))}
+#options.dev-levels {grid-template-columns:repeat(5,minmax(0,1fr))}
 #options.dev-levels button,#options.dev-pause button {padding:6px 2px;font-size:clamp(13px,3.6vw,16px)}
 #options.dev-levels button[aria-current] {outline:3px solid #914818}
 #options.dev-levels button:last-child,#options.dev-pause button:last-child:nth-child(odd){grid-column:1/-1}
 #options.dev-pause .round-time {grid-column:1/-1}
 #options.dev-pause button:nth-of-type(odd):last-child {grid-column:1/-1}
+#options.dev-levels button:nth-last-child(n+2):nth-last-child(-n+6){white-space:pre-line;line-height:1.15}
 </style>
   </head>
   <body>
@@ -2679,7 +2680,8 @@ for(const [key,uri] of Object.entries(files48)){
       const active = [...pending2.keys()];
       const fresh = stock.findIndex((k) => !pending2.has(k));
       let kind;
-      if (fresh >= 0 && held < Math.min(5, window2) && (active.length === 0 || rng() < 0.75)) {
+      const budget = fresh < 0 || Number.isInteger(window2) ? window2 : Math.floor(window2) + Number(rng() < window2 % 1);
+      if (fresh >= 0 && held < Math.min(5, budget) && (active.length === 0 || rng() < 0.75)) {
         kind = stock.splice(fresh, 1)[0];
       } else {
         const pairs = active.filter((k) => pending2.get(k) === 2);
@@ -2700,6 +2702,392 @@ for(const [key,uri] of Object.entries(files48)){
     return result;
   }
 
+  // src/config.mjs
+  var capacity = 7;
+  var size = 108;
+  var depth = 30;
+  var tall = 144 + depth;
+  var roster = ["Cat", "Tiger", "Lion", "Panda", "Rabbit", "Dalmatian", "Elephant", "Koala", "Bear", "Monkey", "Chick", "Pig"];
+  var initial = { Shuffle: 3, Eliminate: 3, Remove: 5 };
+  var limit = 10;
+  var levels = makeLevels(["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion", "Bear", "Monkey"]);
+
+  // src/tuft-outline.mjs
+  var contour = [[124, 2], [144, 3], [165, 14], [186, 37], [205, 72], [222, 51], [234, 47], [252, 48], [240, 57], [234, 71], [245, 78], [250, 89], [261, 88], [257, 75], [265, 76], [275, 85], [296, 60], [322, 48], [354, 49], [376, 62], [378, 70], [354, 65], [331, 72], [318, 101], [335, 94], [352, 96], [339, 106], [361, 99], [383, 101], [412, 116], [421, 127], [423, 136], [404, 128], [379, 125], [368, 127], [351, 138], [355, 145], [376, 157], [392, 156], [385, 166], [391, 186], [371, 174], [352, 174], [359, 195], [356, 218], [336, 191], [321, 184], [305, 181], [309, 188], [308, 197], [306, 200], [297, 198], [297, 203], [277, 199], [271, 209], [275, 223], [272, 237], [268, 237], [248, 215], [220, 209], [210, 203], [197, 215], [198, 246], [194, 246], [176, 230], [162, 198], [154, 201], [128, 225], [127, 208], [134, 188], [107, 183], [83, 197], [87, 180], [95, 173], [113, 167], [98, 156], [74, 152], [47, 169], [51, 151], [64, 139], [92, 129], [118, 132], [109, 120], [88, 115], [89, 112], [109, 106], [136, 112], [125, 92], [106, 87], [106, 84], [121, 77], [136, 77], [154, 88], [139, 48], [125, 32], [101, 33], [78, 50], [81, 36], [90, 21], [104, 9]];
+  var cells = [[99, 0, 1, 2, 3, 4], [4, 5, 6, 7, 8], [4, 8, 9], [4, 9, 10, 11], [12, 13, 14, 15], [15, 16, 17, 18, 21, 22], [18, 19, 20, 21], [15, 22, 23], [12, 15, 23], [11, 12, 23, 26, 30, 32, 33], [23, 24, 25, 26], [26, 27, 28, 29, 30], [30, 31, 32], [11, 33, 34], [11, 34, 35], [4, 11, 35, 36], [4, 36, 37, 39, 40, 41], [37, 38, 39], [4, 41, 42], [99, 4, 42, 43, 45, 46], [43, 44, 45], [99, 46, 47], [99, 47, 48, 49, 50, 51], [99, 51, 52, 94], [54, 55, 56, 57, 58], [53, 54, 58, 59, 60], [61, 62, 63, 64], [60, 61, 64, 65], [53, 60, 65, 69], [66, 67, 68], [65, 66, 68, 69], [53, 69, 70], [70, 71, 72], [53, 70, 72, 73, 74], [53, 74, 75], [52, 53, 75, 79, 80, 81], [76, 77, 78, 79], [75, 76, 79], [52, 81, 82, 85, 86], [82, 83, 84, 85], [52, 86, 87, 90, 91, 92], [87, 88, 89, 90], [52, 92, 93], [52, 93, 94], [99, 94, 95], [99, 95, 96, 97, 98]];
+
+  // src/tuft.mjs
+  var cache = /* @__PURE__ */ new WeakMap();
+  var areaRatio = 0.8192 / 0.337312;
+  var grassClip = "polygon(" + contour.map(([x, y]) => x / 5 + "% " + y / 2.5 + "%").join(",") + ")";
+  function tuft(p) {
+    if (cache.has(p)) return cache.get(p);
+    const variant = Math.floor(11 * (p.u ?? 0) + 37 * (p.v ?? 0)) % 4;
+    const mirrored = variant % 2 === 1;
+    const scale = variant < 2 ? 1.14 : 1.205;
+    const w = p.w * scale, h = p.h * areaRatio / scale;
+    const x = p.x + p.w / 2 - w * (mirrored ? 0.53 : 0.47), y = p.y + (p.h - h) / 2;
+    const points = contour.map(([u, v]) => [
+      x + w * (mirrored ? 1 - u / 500 : u / 500),
+      y + h * v / 250
+    ]);
+    const masks = cells.map((ids) => {
+      const part = ids.map((i) => points[i]);
+      return mirrored ? part.reverse() : part;
+    });
+    const result = { x, y, w, h, mirrored, masks };
+    cache.set(p, result);
+    return result;
+  }
+
+  // src/geometry.mjs
+  var outline = [[15, 0], [85, 0], [93, 2], [97, 7], [100, 90], [97, 97], [90, 100], [10, 100], [3, 97], [0, 90], [3, 7], [7, 2]];
+  var clip = "polygon(" + outline.map(([x, y]) => x + "% " + y + "%").join(",") + ")";
+  var radius = Math.hypot(size, tall) / 2;
+  var cache2 = /* @__PURE__ */ new WeakMap();
+  function polygon(t) {
+    if (!cache2.has(t)) {
+      const a = (t.angle || 0) * Math.PI / 180, c = Math.cos(a) * size / 100, s = Math.sin(a) * size / 100;
+      cache2.set(t, outline.map(([x, y]) => [
+        t.x + size / 2 + (x - 50) * c - (y - 50) * s * tall / size,
+        t.y + tall / 2 + (x - 50) * s + (y - 50) * c * tall / size
+      ]));
+    }
+    return cache2.get(t);
+  }
+  var side = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (v - y) * (a - x);
+  var contains = (shape, p) => shape.every((a, i) => side(a, shape[(i + 1) % shape.length], p) >= -1e-8);
+  var above = (a, b) => a.z > b.z || a.z === b.z && a.id > b.id;
+  function hit(game2, x, y) {
+    for (const p of game2.grass || []) {
+      const g = tuft(p);
+      if (x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h && g.masks.some((m) => contains(m, [x, y]))) return void 0;
+    }
+    let top;
+    for (const t of game2.board.values()) {
+      if ((!top || above(t, top)) && contains(polygon(t), [x, y])) top = t;
+    }
+    return top;
+  }
+  function subtract(part, mask) {
+    const result = [];
+    for (let i = 0; i < mask.length && part.length >= 3; i++) {
+      const a = mask[i], b = mask[(i + 1) % mask.length], inside = [], outside = [];
+      for (let j = 0; j < part.length; j++) {
+        const p = part[j], q = part[(j + 1) % part.length];
+        const d = side(a, b, p), e = side(a, b, q);
+        if (d >= 0) inside.push(p);
+        if (d <= 0) outside.push(p);
+        if (d * e < 0) {
+          const cross = p.map((v, k) => v + (q[k] - v) * d / (d - e));
+          inside.push(cross);
+          outside.push(cross);
+        }
+      }
+      if (outside.length >= 3) result.push(outside);
+      part = inside;
+    }
+    return result;
+  }
+  function exposed(game2, t) {
+    if (!t || !game2.board.has(t.id)) return null;
+    const center = [t.x + size / 2, t.y + tall / 2], masks = [], columns = /* @__PURE__ */ new Set();
+    for (const o of game2.board.values()) {
+      if (above(o, t) && o.x === t.x && o.y === t.y && o.angle === t.angle) return null;
+      if (above(o, t) && Math.abs(o.x - t.x) < radius * 2 && Math.abs(o.y - t.y) < radius * 2) {
+        const footprint = o.x + "," + o.y + "," + o.angle;
+        if (!columns.has(footprint)) masks.push(polygon(o));
+        columns.add(footprint);
+      }
+    }
+    const foliage = [];
+    for (const plant of game2.grass || []) {
+      const g = tuft(plant);
+      if (Math.abs(g.x + g.w / 2 - center[0]) < radius + g.w / 2 && Math.abs(g.y + g.h / 2 - center[1]) < radius + g.h / 2) foliage.push(...g.masks);
+    }
+    if (!masks.some((m) => contains(m, center)) && !foliage.some((m) => contains(m, center))) return center;
+    let pieces = [polygon(t)];
+    for (const mask of masks) {
+      pieces = pieces.flatMap((part) => subtract(part, mask));
+      if (!pieces.length) return null;
+    }
+    const candidate = largestCenter(pieces);
+    if (!candidate || !foliage.some((m) => contains(m, candidate))) return candidate;
+    for (const mask of foliage) {
+      pieces = pieces.flatMap((part) => {
+        if (mask.some((p, i) => part.every((q) => side(p, mask[(i + 1) % mask.length], q) < 0))) return [part];
+        return subtract(part, mask);
+      });
+      if (!pieces.length) return null;
+    }
+    return largestCenter(pieces);
+  }
+  function largestCenter(pieces) {
+    let area = 1e-8, point = null;
+    for (const part of pieces) {
+      const weight = part.reduce((v, p, i) => v + side([0, 0], p, part[(i + 1) % part.length]), 0);
+      if (weight > area) {
+        area = weight;
+        point = [0, 1].map((k) => part.reduce((v, p) => v + p[k], 0) / part.length);
+      }
+    }
+    return point;
+  }
+
+  // src/recognition.mjs
+  function facePoints(t) {
+    const a = t.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return [-15, -42, 12].flatMap((v) => [0, -26, 26].map((u) => [t.x + size / 2 + c * u - s * v, t.y + tall / 2 + s * u + c * v]));
+  }
+  function readable(g, t) {
+    let covered = 0;
+    for (const [i, p] of facePoints(t).entries()) {
+      if (hit(g, ...p) !== t && (i < 3 || ++covered > 2)) return false;
+    }
+    return true;
+  }
+  function settle(tiles, plants, width, height) {
+    const placed = [];
+    for (const plant of plants) {
+      let found = false;
+      for (let i = 0; i < 320; i++) {
+        const angle = i * 2.4, r = 18 * Math.sqrt(i);
+        const x = Math.max(0, Math.min(width - plant.w, plant.x + r * Math.cos(angle)));
+        const y = Math.max(0, Math.min(height - plant.h, plant.y + r * Math.sin(angle)));
+        if (placed.some((p) => Math.abs(p.x - x) < 120 && Math.abs(p.y - y) < 72)) continue;
+        const candidate = { ...plant, x, y }, grass = [...placed, candidate];
+        if (tiles.some((t) => Math.abs(t.x + size / 2 - x - plant.w / 2) < 145 && Math.abs(t.y + tall / 2 - y - plant.h / 2) < 120 && !readable({ board: [t], grass }, t))) continue;
+        placed.push(candidate);
+        found = true;
+        break;
+      }
+      if (!found) return null;
+    }
+    return placed;
+  }
+
+  // src/spread.mjs
+  function spread(source, aspect = 0.66) {
+    const { tiles, grass } = source;
+    const tutorial = tiles.length === 12;
+    const width = tutorial ? 530 : Math.max(
+      tiles.length >= 135 ? 704 : 686,
+      Math.round(768 * Math.min(1.55, aspect))
+    );
+    const height = tutorial ? 765 : Math.max(768, Math.round(width / Math.max(0.54, Math.min(1.55, aspect))));
+    const placed = tiles.map((t) => {
+      const anchorX = t.anchorX ?? t.x, anchorY = t.anchorY ?? t.y;
+      const point = { ...t, anchorX, anchorY, x: -size / 2, y: -tall / 2 };
+      const shape = polygon(point);
+      const extent = (axis) => Math.max(...shape.map((p) => Math.abs(p[axis])));
+      return { point, rx: extent(0), ry: extent(1) };
+    });
+    function space(axis, start2, length, span, half) {
+      const centers = placed.map(({ point: p }) => p[start2]);
+      const lo = Math.min(...centers), hi = Math.max(...centers);
+      for (const item of placed) {
+        const p = item.point;
+        const k = 2 * (p[start2] - lo) / (hi - lo) - 1;
+        const drift = tutorial ? 0 : 0.08 + 0.035 * (p.driftLayer ?? p.z);
+        const v = k * (1 + drift * (1 - k * k));
+        const edge = item[span] + 1;
+        const center = Math.max(
+          edge,
+          Math.min(length - edge, length / 2 + v * (length / 2 - half))
+        );
+        p[axis] = center - half;
+      }
+    }
+    space("x", "anchorX", width, "rx", size / 2);
+    space("y", "anchorY", height, "ry", tall / 2);
+    const mapWidth = source.mapWidth ?? source.width, mapHeight = source.mapHeight ?? source.height;
+    const plants = grass.map((g) => {
+      const u = g.u ?? g.x / (mapWidth - g.w), v = g.v ?? g.y / (mapHeight - g.h);
+      return { ...g, u, v, x: u * (width - g.w), y: v * (height - g.h) };
+    });
+    return {
+      ...source,
+      mapWidth,
+      mapHeight,
+      width,
+      height,
+      tiles: placed.map(({ point }) => ({ ...point })),
+      grass: settle(placed.map(({ point }) => ({ ...point })), plants, width, height) ?? plants
+    };
+  }
+
+  // src/game.mjs
+  function start(tiles, tray = [], grass = []) {
+    return { board: new Map(tiles.map((t) => [t.id, { ...t }])), tray: [...tray], grass: grass.map((p) => ({ ...p })), status: "playing" };
+  }
+  var copy = (g) => start([...g.board.values()], g.tray, g.grass);
+  function open(game2, t) {
+    return !!(t && game2.board.has(t.id) && exposed(game2, t));
+  }
+  function finishMove(game2) {
+    if (!game2.board.size && !game2.tray.length) game2.status = "won";
+    else if (game2.tray.length >= capacity) game2.status = "lost";
+  }
+  function eliminateMatch(game2, kind, ids) {
+    if (game2.status !== "playing" || !Array.isArray(ids) || new Set(ids).size !== ids.length) return false;
+    const held = game2.tray.filter((t) => t.kind === kind);
+    const picked = ids.map((id) => game2.board.get(id));
+    if (!held.length || held.length + picked.length !== 3 || picked.some((t) => !t || t.kind !== kind)) return false;
+    const trial = copy(game2);
+    for (const t of picked) {
+      if (!open(trial, t)) return false;
+      trial.board.delete(t.id);
+    }
+    for (const t of picked) game2.board.delete(t.id);
+    game2.tray = game2.tray.filter((t) => t.kind !== kind);
+    finishMove(game2);
+    return true;
+  }
+  function pick(game2, id, point) {
+    const tile = game2.board.get(id);
+    if (game2.status !== "playing" || !tile) return false;
+    if (point ? hit(game2, ...point) !== tile : !open(game2, tile)) return false;
+    game2.board.delete(id);
+    game2.tray.push(tile);
+    const same = (t) => t.kind === tile.kind;
+    const match = game2.tray.filter(same);
+    if (match.length === 3) {
+      game2.tray = game2.tray.filter((t) => !same(t));
+    }
+    finishMove(game2);
+    return true;
+  }
+
+  // src/levels.mjs
+  var size2 = 96;
+  var tall2 = 151;
+  function build({ cells: cells2, layers, animals, count, window: window2, align }, seed) {
+    const rng = random(seed);
+    function shuffle(items) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      return items;
+    }
+    const jitter = (range) => (rng() * 2 - 1) * range;
+    const tiles = [], path = [];
+    const tutorial = count === 12, cols = tutorial ? 4 : 7;
+    const rows = tutorial ? 4 : 1 + Math.max(...cells2.map((c) => c[1]));
+    const pitch = tutorial ? 115 : 91, rowPitch = tutorial ? 152 : 124;
+    const width = (cols - 1) * pitch + size2 + 74, boardHeight = (rows - 1) * rowPitch + tall2 + 72;
+    const positions = tutorial ? [3, 4, 3, 2].flatMap((n, r) => Array.from({ length: n }, (_, c) => [c + (4 - n) / 2, r])) : cells2;
+    layers.forEach((amount, z) => {
+      const coords = tutorial ? positions : shuffle([...positions]).slice(0, amount).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+      let last = -1, shift;
+      for (const [c, r] of coords) {
+        if (last !== r) {
+          shift = jitter(tutorial ? 20 : 10);
+          last = r;
+        }
+        const tilt = jitter(15), angle = Math.abs(tilt) < 5 ? 0 : tilt;
+        tiles.push({
+          id: tiles.length,
+          z,
+          angle,
+          cell: r * cols + c,
+          x: 37 + c * pitch + shift + jitter(11),
+          y: 36 + r * rowPitch + jitter(14) + [0, 20, -19, 12, -13, 6, -6][z],
+          grass: false
+        });
+      }
+      const row = shuffle(tiles.filter((t) => t.z === z));
+      if (tutorial) {
+        path.push(...row.map((t) => t.id));
+        return;
+      }
+      const ordered = [];
+      while (row.length) {
+        const i = row.findIndex((t) => !row.some((o) => o.id > t.id && Math.hypot(o.x - t.x, o.y - t.y) < 210));
+        ordered.push(row.splice(i, 1)[0].id);
+      }
+      path.unshift(...ordered);
+    });
+    const sideways = shuffle([...tiles]).slice(0, Math.round(count * 0.15));
+    for (const t of sideways) t.angle = 90 + (Math.abs(t.angle) > 9 ? t.angle / 2 : 0);
+    for (const t of tiles) {
+      const radians = t.angle * Math.PI / 180;
+      const span = (w, h) => (Math.abs(Math.cos(radians)) * w + Math.abs(Math.sin(radians)) * h) / 2;
+      const bound = (v, n, e) => Math.min(n - e - 2, Math.max(e + 2, v));
+      t.x = bound(t.x + size2 / 2, width, span(size2, tall2)) - size2 / 2;
+      t.y = bound(t.y + tall2 / 2, boardHeight, span(tall2, size2)) - tall2 / 2;
+    }
+    const columns = /* @__PURE__ */ new Map(), alignRoll = random(seed ^ 14255);
+    for (const t of tiles) {
+      const below = columns.get(t.cell);
+      if (below && alignRoll() < align) {
+        t.x = below.x;
+        t.y = below.y;
+        t.angle = below.angle;
+        t.driftLayer = below.driftLayer ?? below.z;
+      }
+      columns.set(t.cell, t);
+    }
+    const triples = shuffle(Array.from({ length: count / 3 }, (_, i) => animals[i % animals.length]));
+    deal(triples, window2, rng).forEach((kind, i) => {
+      tiles[path[i]].kind = kind;
+    });
+    return { seed, tiles, path, width, height: boardHeight, grass: [] };
+  }
+  function valid(level, { tiles, path, grass = [] }) {
+    const game2 = start(tiles, [], grass);
+    if (tiles.length !== level.count || game2.board.size !== level.count || level.animals.some((kind) => !tiles.some((t) => t.kind === kind))) return false;
+    return path.every((id) => {
+      const t = game2.board.get(id);
+      return t && readable(game2, t) && pick(game2, id, facePoints(t)[0]);
+    }) && game2.status === "won";
+  }
+  function placeGrass(level, layout2) {
+    const target2 = Math.ceil(level.grass / 5);
+    if (!target2) return true;
+    const order = [...layout2.tiles].sort((a, b) => ((a.id + 1) * 2654435761 + layout2.seed * 97 >>> 0) - ((b.id + 1) * 2654435761 + layout2.seed * 97 >>> 0));
+    let tried = 0;
+    for (const t of order) {
+      if (layout2.grass.length >= target2) break;
+      if (++tried > 64) break;
+      const p = { x: Math.max(4, Math.min(layout2.width - size2 * 1.6 - 4, t.x - size2 * 0.22)), y: Math.max(4, Math.min(layout2.height - size2 * 0.43 - 4, t.y + tall2 * 0.65)), w: size2 * 1.6, h: size2 * 0.43 };
+      if (layout2.grass.some((q) => Math.abs(q.x - p.x) < size2 * 1.25 && Math.abs(q.y - p.y) < size2 * 0.75)) continue;
+      if (layout2.tiles.filter((o) => o.x < p.x + p.w && o.x + size2 > p.x && o.y < p.y + p.h && o.y + tall2 > p.y).length < 2) continue;
+      layout2.grass.push(p);
+    }
+    return layout2.grass.length === target2;
+  }
+  function generate(number, seed = levels[number].seed, verify = valid, level = levels[number]) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const candidate = build(level, seed + attempt);
+      if (level.grass && !placeGrass(level, candidate)) continue;
+      const layout2 = spread(candidate);
+      if (verify(level, layout2)) return layout2;
+    }
+    const backup = build(level, level.seed);
+    if (placeGrass(level, backup)) {
+      const layout2 = spread(backup);
+      if (valid(level, layout2)) return layout2;
+    }
+    throw Error("Invalid level configuration");
+  }
+
+  // src/lab.mjs
+  var offsets = { A: 0, B: 5, C: 10, D: 15, E: 20 };
+  var seeds = { A: 717, B: 813, C: 910, D: 1004, E: 1112 };
+  function sample(key2, seed = seeds[key2]) {
+    if (key2 === "A") return generate(7);
+    const base = levels[7], step = offsets[key2] / 5;
+    const scale = 1 + offsets[key2] / 100;
+    const layers = [...base.layers];
+    layers[0] -= step;
+    layers[1] -= step;
+    layers[3] += step;
+    layers[4] += step;
+    const spec = { ...base, seed, layers, align: base.align * scale, window: base.window * scale };
+    return generate(7, seed, valid, spec);
+  }
+
   // src/testing.mjs
   var developer = true;
   var audioTest = true;
@@ -2709,18 +3097,22 @@ for(const [key,uri] of Object.entries(files48)){
   }
 
   // src/developer.mjs
-  function installDeveloper({ levels: levels2, data: data2, panel: panel2, play: play2, goHome: goHome2, restart: restart2, toggle, force }) {
+  function installDeveloper({ levels: levels2, data: data2, panel: panel2, play: play2, current, goHome: goHome2, restart: restart2, toggle, force }) {
     const ids = Object.keys(levels2).map(Number).sort((a, b) => a - b);
     function select() {
       panel2("Level Select", {
         ...Object.fromEntries(ids.map((n) => [n, () => play2(n)])),
+        ...Object.fromEntries(Object.entries(offsets).map(([key2, delta]) => [
+          "7" + key2 + "\n+" + delta + "%",
+          () => play2(7, { key: key2, build: () => sample(key2) })
+        ])),
         Home: goHome2
       });
       const options = document.querySelector("#options");
       options.classList.add("dev-levels");
-      const current = options.children[ids.indexOf(data2.level)];
-      current?.setAttribute("aria-current", "true");
-      current?.scrollIntoView({ block: "nearest" });
+      const selected = options.children[current() ? ids.length + Object.keys(offsets).indexOf(current().key) : ids.indexOf(data2.level)];
+      selected?.setAttribute("aria-current", "true");
+      selected?.scrollIntoView({ block: "nearest" });
     }
     const entry = document.createElement("button");
     entry.textContent = "Level Select";
@@ -2743,7 +3135,7 @@ for(const [key,uri] of Object.entries(files48)){
         },
         "Force Victory": () => force("won"),
         "Force Defeat": () => force("lost")
-      }, "Level " + data2.level + " \xB7 Target " + targets[data2.level - 1] + "/10 \xB7 " + level.count + " tiles \xB7 " + level.animals.length + " animals");
+      }, "Level " + data2.level + (current()?.key ?? "") + " \xB7 Target " + targets[data2.level - 1] + "/10 \xB7 " + level.count + " tiles \xB7 " + level.animals.length + " animals");
       document.querySelector("#options").classList.add("dev-pause");
     };
   }
@@ -3139,377 +3531,6 @@ for(const [key,uri] of Object.entries(files48)){
     };
   })();
 
-  // src/config.mjs
-  var capacity = 7;
-  var size = 108;
-  var depth = 30;
-  var tall = 144 + depth;
-  var roster = ["Cat", "Tiger", "Lion", "Panda", "Rabbit", "Dalmatian", "Elephant", "Koala", "Bear", "Monkey", "Chick", "Pig"];
-  var initial = { Shuffle: 3, Eliminate: 3, Remove: 5 };
-  var limit = 10;
-  var levels = makeLevels(["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion", "Bear", "Monkey"]);
-
-  // src/tuft-outline.mjs
-  var contour = [[124, 2], [144, 3], [165, 14], [186, 37], [205, 72], [222, 51], [234, 47], [252, 48], [240, 57], [234, 71], [245, 78], [250, 89], [261, 88], [257, 75], [265, 76], [275, 85], [296, 60], [322, 48], [354, 49], [376, 62], [378, 70], [354, 65], [331, 72], [318, 101], [335, 94], [352, 96], [339, 106], [361, 99], [383, 101], [412, 116], [421, 127], [423, 136], [404, 128], [379, 125], [368, 127], [351, 138], [355, 145], [376, 157], [392, 156], [385, 166], [391, 186], [371, 174], [352, 174], [359, 195], [356, 218], [336, 191], [321, 184], [305, 181], [309, 188], [308, 197], [306, 200], [297, 198], [297, 203], [277, 199], [271, 209], [275, 223], [272, 237], [268, 237], [248, 215], [220, 209], [210, 203], [197, 215], [198, 246], [194, 246], [176, 230], [162, 198], [154, 201], [128, 225], [127, 208], [134, 188], [107, 183], [83, 197], [87, 180], [95, 173], [113, 167], [98, 156], [74, 152], [47, 169], [51, 151], [64, 139], [92, 129], [118, 132], [109, 120], [88, 115], [89, 112], [109, 106], [136, 112], [125, 92], [106, 87], [106, 84], [121, 77], [136, 77], [154, 88], [139, 48], [125, 32], [101, 33], [78, 50], [81, 36], [90, 21], [104, 9]];
-  var cells = [[99, 0, 1, 2, 3, 4], [4, 5, 6, 7, 8], [4, 8, 9], [4, 9, 10, 11], [12, 13, 14, 15], [15, 16, 17, 18, 21, 22], [18, 19, 20, 21], [15, 22, 23], [12, 15, 23], [11, 12, 23, 26, 30, 32, 33], [23, 24, 25, 26], [26, 27, 28, 29, 30], [30, 31, 32], [11, 33, 34], [11, 34, 35], [4, 11, 35, 36], [4, 36, 37, 39, 40, 41], [37, 38, 39], [4, 41, 42], [99, 4, 42, 43, 45, 46], [43, 44, 45], [99, 46, 47], [99, 47, 48, 49, 50, 51], [99, 51, 52, 94], [54, 55, 56, 57, 58], [53, 54, 58, 59, 60], [61, 62, 63, 64], [60, 61, 64, 65], [53, 60, 65, 69], [66, 67, 68], [65, 66, 68, 69], [53, 69, 70], [70, 71, 72], [53, 70, 72, 73, 74], [53, 74, 75], [52, 53, 75, 79, 80, 81], [76, 77, 78, 79], [75, 76, 79], [52, 81, 82, 85, 86], [82, 83, 84, 85], [52, 86, 87, 90, 91, 92], [87, 88, 89, 90], [52, 92, 93], [52, 93, 94], [99, 94, 95], [99, 95, 96, 97, 98]];
-
-  // src/tuft.mjs
-  var cache = /* @__PURE__ */ new WeakMap();
-  var areaRatio = 0.8192 / 0.337312;
-  var grassClip = "polygon(" + contour.map(([x, y]) => x / 5 + "% " + y / 2.5 + "%").join(",") + ")";
-  function tuft(p) {
-    if (cache.has(p)) return cache.get(p);
-    const variant = Math.floor(11 * (p.u ?? 0) + 37 * (p.v ?? 0)) % 4;
-    const mirrored = variant % 2 === 1;
-    const scale = variant < 2 ? 1.14 : 1.205;
-    const w = p.w * scale, h = p.h * areaRatio / scale;
-    const x = p.x + p.w / 2 - w * (mirrored ? 0.53 : 0.47), y = p.y + (p.h - h) / 2;
-    const points = contour.map(([u, v]) => [
-      x + w * (mirrored ? 1 - u / 500 : u / 500),
-      y + h * v / 250
-    ]);
-    const masks = cells.map((ids) => {
-      const part = ids.map((i) => points[i]);
-      return mirrored ? part.reverse() : part;
-    });
-    const result = { x, y, w, h, mirrored, masks };
-    cache.set(p, result);
-    return result;
-  }
-
-  // src/geometry.mjs
-  var outline = [[15, 0], [85, 0], [93, 2], [97, 7], [100, 90], [97, 97], [90, 100], [10, 100], [3, 97], [0, 90], [3, 7], [7, 2]];
-  var clip = "polygon(" + outline.map(([x, y]) => x + "% " + y + "%").join(",") + ")";
-  var radius = Math.hypot(size, tall) / 2;
-  var cache2 = /* @__PURE__ */ new WeakMap();
-  function polygon(t) {
-    if (!cache2.has(t)) {
-      const a = (t.angle || 0) * Math.PI / 180, c = Math.cos(a) * size / 100, s = Math.sin(a) * size / 100;
-      cache2.set(t, outline.map(([x, y]) => [
-        t.x + size / 2 + (x - 50) * c - (y - 50) * s * tall / size,
-        t.y + tall / 2 + (x - 50) * s + (y - 50) * c * tall / size
-      ]));
-    }
-    return cache2.get(t);
-  }
-  var side = ([x, y], [u, v], [a, b]) => (u - x) * (b - y) - (v - y) * (a - x);
-  var contains = (shape, p) => shape.every((a, i) => side(a, shape[(i + 1) % shape.length], p) >= -1e-8);
-  var above = (a, b) => a.z > b.z || a.z === b.z && a.id > b.id;
-  function hit(game2, x, y) {
-    for (const p of game2.grass || []) {
-      const g = tuft(p);
-      if (x >= g.x && x <= g.x + g.w && y >= g.y && y <= g.y + g.h && g.masks.some((m) => contains(m, [x, y]))) return void 0;
-    }
-    let top;
-    for (const t of game2.board.values()) {
-      if ((!top || above(t, top)) && contains(polygon(t), [x, y])) top = t;
-    }
-    return top;
-  }
-  function subtract(part, mask) {
-    const result = [];
-    for (let i = 0; i < mask.length && part.length >= 3; i++) {
-      const a = mask[i], b = mask[(i + 1) % mask.length], inside = [], outside = [];
-      for (let j = 0; j < part.length; j++) {
-        const p = part[j], q = part[(j + 1) % part.length];
-        const d = side(a, b, p), e = side(a, b, q);
-        if (d >= 0) inside.push(p);
-        if (d <= 0) outside.push(p);
-        if (d * e < 0) {
-          const cross = p.map((v, k) => v + (q[k] - v) * d / (d - e));
-          inside.push(cross);
-          outside.push(cross);
-        }
-      }
-      if (outside.length >= 3) result.push(outside);
-      part = inside;
-    }
-    return result;
-  }
-  function exposed(game2, t) {
-    if (!t || !game2.board.has(t.id)) return null;
-    const center = [t.x + size / 2, t.y + tall / 2], masks = [], columns = /* @__PURE__ */ new Set();
-    for (const o of game2.board.values()) {
-      if (above(o, t) && o.x === t.x && o.y === t.y && o.angle === t.angle) return null;
-      if (above(o, t) && Math.abs(o.x - t.x) < radius * 2 && Math.abs(o.y - t.y) < radius * 2) {
-        const footprint = o.x + "," + o.y + "," + o.angle;
-        if (!columns.has(footprint)) masks.push(polygon(o));
-        columns.add(footprint);
-      }
-    }
-    const foliage = [];
-    for (const plant of game2.grass || []) {
-      const g = tuft(plant);
-      if (Math.abs(g.x + g.w / 2 - center[0]) < radius + g.w / 2 && Math.abs(g.y + g.h / 2 - center[1]) < radius + g.h / 2) foliage.push(...g.masks);
-    }
-    if (!masks.some((m) => contains(m, center)) && !foliage.some((m) => contains(m, center))) return center;
-    let pieces = [polygon(t)];
-    for (const mask of masks) {
-      pieces = pieces.flatMap((part) => subtract(part, mask));
-      if (!pieces.length) return null;
-    }
-    const candidate = largestCenter(pieces);
-    if (!candidate || !foliage.some((m) => contains(m, candidate))) return candidate;
-    for (const mask of foliage) {
-      pieces = pieces.flatMap((part) => {
-        if (mask.some((p, i) => part.every((q) => side(p, mask[(i + 1) % mask.length], q) < 0))) return [part];
-        return subtract(part, mask);
-      });
-      if (!pieces.length) return null;
-    }
-    return largestCenter(pieces);
-  }
-  function largestCenter(pieces) {
-    let area = 1e-8, point = null;
-    for (const part of pieces) {
-      const weight = part.reduce((v, p, i) => v + side([0, 0], p, part[(i + 1) % part.length]), 0);
-      if (weight > area) {
-        area = weight;
-        point = [0, 1].map((k) => part.reduce((v, p) => v + p[k], 0) / part.length);
-      }
-    }
-    return point;
-  }
-
-  // src/recognition.mjs
-  function facePoints(t) {
-    const a = t.angle * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
-    return [-15, -42, 12].flatMap((v) => [0, -26, 26].map((u) => [t.x + size / 2 + c * u - s * v, t.y + tall / 2 + s * u + c * v]));
-  }
-  function readable(g, t) {
-    let covered = 0;
-    for (const [i, p] of facePoints(t).entries()) {
-      if (hit(g, ...p) !== t && (i < 3 || ++covered > 2)) return false;
-    }
-    return true;
-  }
-  function settle(tiles, plants, width, height) {
-    const placed = [];
-    for (const plant of plants) {
-      let found = false;
-      for (let i = 0; i < 320; i++) {
-        const angle = i * 2.4, r = 18 * Math.sqrt(i);
-        const x = Math.max(0, Math.min(width - plant.w, plant.x + r * Math.cos(angle)));
-        const y = Math.max(0, Math.min(height - plant.h, plant.y + r * Math.sin(angle)));
-        if (placed.some((p) => Math.abs(p.x - x) < 120 && Math.abs(p.y - y) < 72)) continue;
-        const candidate = { ...plant, x, y }, grass = [...placed, candidate];
-        if (tiles.some((t) => Math.abs(t.x + size / 2 - x - plant.w / 2) < 145 && Math.abs(t.y + tall / 2 - y - plant.h / 2) < 120 && !readable({ board: [t], grass }, t))) continue;
-        placed.push(candidate);
-        found = true;
-        break;
-      }
-      if (!found) return null;
-    }
-    return placed;
-  }
-
-  // src/spread.mjs
-  function spread(source, aspect = 0.66) {
-    const { tiles, grass } = source;
-    const tutorial = tiles.length === 12;
-    const width = tutorial ? 530 : Math.max(
-      tiles.length >= 135 ? 704 : 686,
-      Math.round(768 * Math.min(1.55, aspect))
-    );
-    const height = tutorial ? 765 : Math.max(768, Math.round(width / Math.max(0.54, Math.min(1.55, aspect))));
-    const placed = tiles.map((t) => {
-      const anchorX = t.anchorX ?? t.x, anchorY = t.anchorY ?? t.y;
-      const point = { ...t, anchorX, anchorY, x: -size / 2, y: -tall / 2 };
-      const shape = polygon(point);
-      const extent = (axis) => Math.max(...shape.map((p) => Math.abs(p[axis])));
-      return { point, rx: extent(0), ry: extent(1) };
-    });
-    function space(axis, start2, length, span, half) {
-      const centers = placed.map(({ point: p }) => p[start2]);
-      const lo = Math.min(...centers), hi = Math.max(...centers);
-      for (const item of placed) {
-        const p = item.point;
-        const k = 2 * (p[start2] - lo) / (hi - lo) - 1;
-        const drift = tutorial ? 0 : 0.08 + 0.035 * (p.driftLayer ?? p.z);
-        const v = k * (1 + drift * (1 - k * k));
-        const edge = item[span] + 1;
-        const center = Math.max(
-          edge,
-          Math.min(length - edge, length / 2 + v * (length / 2 - half))
-        );
-        p[axis] = center - half;
-      }
-    }
-    space("x", "anchorX", width, "rx", size / 2);
-    space("y", "anchorY", height, "ry", tall / 2);
-    const mapWidth = source.mapWidth ?? source.width, mapHeight = source.mapHeight ?? source.height;
-    const plants = grass.map((g) => {
-      const u = g.u ?? g.x / (mapWidth - g.w), v = g.v ?? g.y / (mapHeight - g.h);
-      return { ...g, u, v, x: u * (width - g.w), y: v * (height - g.h) };
-    });
-    return {
-      ...source,
-      mapWidth,
-      mapHeight,
-      width,
-      height,
-      tiles: placed.map(({ point }) => ({ ...point })),
-      grass: settle(placed.map(({ point }) => ({ ...point })), plants, width, height) ?? plants
-    };
-  }
-
-  // src/game.mjs
-  function start(tiles, tray = [], grass = []) {
-    return { board: new Map(tiles.map((t) => [t.id, { ...t }])), tray: [...tray], grass: grass.map((p) => ({ ...p })), status: "playing" };
-  }
-  var copy = (g) => start([...g.board.values()], g.tray, g.grass);
-  function open(game2, t) {
-    return !!(t && game2.board.has(t.id) && exposed(game2, t));
-  }
-  function finishMove(game2) {
-    if (!game2.board.size && !game2.tray.length) game2.status = "won";
-    else if (game2.tray.length >= capacity) game2.status = "lost";
-  }
-  function eliminateMatch(game2, kind, ids) {
-    if (game2.status !== "playing" || !Array.isArray(ids) || new Set(ids).size !== ids.length) return false;
-    const held = game2.tray.filter((t) => t.kind === kind);
-    const picked = ids.map((id) => game2.board.get(id));
-    if (!held.length || held.length + picked.length !== 3 || picked.some((t) => !t || t.kind !== kind)) return false;
-    const trial = copy(game2);
-    for (const t of picked) {
-      if (!open(trial, t)) return false;
-      trial.board.delete(t.id);
-    }
-    for (const t of picked) game2.board.delete(t.id);
-    game2.tray = game2.tray.filter((t) => t.kind !== kind);
-    finishMove(game2);
-    return true;
-  }
-  function pick(game2, id, point) {
-    const tile = game2.board.get(id);
-    if (game2.status !== "playing" || !tile) return false;
-    if (point ? hit(game2, ...point) !== tile : !open(game2, tile)) return false;
-    game2.board.delete(id);
-    game2.tray.push(tile);
-    const same = (t) => t.kind === tile.kind;
-    const match = game2.tray.filter(same);
-    if (match.length === 3) {
-      game2.tray = game2.tray.filter((t) => !same(t));
-    }
-    finishMove(game2);
-    return true;
-  }
-
-  // src/levels.mjs
-  var size2 = 96;
-  var tall2 = 151;
-  function build({ cells: cells2, layers, animals, count, window: window2, align }, seed) {
-    const rng = random(seed);
-    function shuffle(items) {
-      for (let i = items.length - 1; i > 0; i--) {
-        const j = Math.floor(rng() * (i + 1));
-        [items[i], items[j]] = [items[j], items[i]];
-      }
-      return items;
-    }
-    const jitter = (range) => (rng() * 2 - 1) * range;
-    const tiles = [], path = [];
-    const tutorial = count === 12, cols = tutorial ? 4 : 7;
-    const rows = tutorial ? 4 : 1 + Math.max(...cells2.map((c) => c[1]));
-    const pitch = tutorial ? 115 : 91, rowPitch = tutorial ? 152 : 124;
-    const width = (cols - 1) * pitch + size2 + 74, boardHeight = (rows - 1) * rowPitch + tall2 + 72;
-    const positions = tutorial ? [3, 4, 3, 2].flatMap((n, r) => Array.from({ length: n }, (_, c) => [c + (4 - n) / 2, r])) : cells2;
-    layers.forEach((amount, z) => {
-      const coords = tutorial ? positions : shuffle([...positions]).slice(0, amount).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-      let last = -1, shift;
-      for (const [c, r] of coords) {
-        if (last !== r) {
-          shift = jitter(tutorial ? 20 : 10);
-          last = r;
-        }
-        const tilt = jitter(15), angle = Math.abs(tilt) < 5 ? 0 : tilt;
-        tiles.push({
-          id: tiles.length,
-          z,
-          angle,
-          cell: r * cols + c,
-          x: 37 + c * pitch + shift + jitter(11),
-          y: 36 + r * rowPitch + jitter(14) + [0, 20, -19, 12, -13, 6, -6][z],
-          grass: false
-        });
-      }
-      const row = shuffle(tiles.filter((t) => t.z === z));
-      if (tutorial) {
-        path.push(...row.map((t) => t.id));
-        return;
-      }
-      const ordered = [];
-      while (row.length) {
-        const i = row.findIndex((t) => !row.some((o) => o.id > t.id && Math.hypot(o.x - t.x, o.y - t.y) < 210));
-        ordered.push(row.splice(i, 1)[0].id);
-      }
-      path.unshift(...ordered);
-    });
-    const sideways = shuffle([...tiles]).slice(0, Math.round(count * 0.15));
-    for (const t of sideways) t.angle = 90 + (Math.abs(t.angle) > 9 ? t.angle / 2 : 0);
-    for (const t of tiles) {
-      const radians = t.angle * Math.PI / 180;
-      const span = (w, h) => (Math.abs(Math.cos(radians)) * w + Math.abs(Math.sin(radians)) * h) / 2;
-      const bound = (v, n, e) => Math.min(n - e - 2, Math.max(e + 2, v));
-      t.x = bound(t.x + size2 / 2, width, span(size2, tall2)) - size2 / 2;
-      t.y = bound(t.y + tall2 / 2, boardHeight, span(tall2, size2)) - tall2 / 2;
-    }
-    const columns = /* @__PURE__ */ new Map(), alignRoll = random(seed ^ 14255);
-    for (const t of tiles) {
-      const below = columns.get(t.cell);
-      if (below && alignRoll() < align) {
-        t.x = below.x;
-        t.y = below.y;
-        t.angle = below.angle;
-        t.driftLayer = below.driftLayer ?? below.z;
-      }
-      columns.set(t.cell, t);
-    }
-    const triples = shuffle(Array.from({ length: count / 3 }, (_, i) => animals[i % animals.length]));
-    deal(triples, window2, rng).forEach((kind, i) => {
-      tiles[path[i]].kind = kind;
-    });
-    return { seed, tiles, path, width, height: boardHeight, grass: [] };
-  }
-  function valid(level, { tiles, path, grass = [] }) {
-    const game2 = start(tiles, [], grass);
-    if (tiles.length !== level.count || game2.board.size !== level.count || level.animals.some((kind) => !tiles.some((t) => t.kind === kind))) return false;
-    return path.every((id) => {
-      const t = game2.board.get(id);
-      return t && readable(game2, t) && pick(game2, id, facePoints(t)[0]);
-    }) && game2.status === "won";
-  }
-  function placeGrass(level, layout2) {
-    const target2 = Math.ceil(level.grass / 5);
-    if (!target2) return true;
-    const order = [...layout2.tiles].sort((a, b) => ((a.id + 1) * 2654435761 + layout2.seed * 97 >>> 0) - ((b.id + 1) * 2654435761 + layout2.seed * 97 >>> 0));
-    let tried = 0;
-    for (const t of order) {
-      if (layout2.grass.length >= target2) break;
-      if (++tried > 64) break;
-      const p = { x: Math.max(4, Math.min(layout2.width - size2 * 1.6 - 4, t.x - size2 * 0.22)), y: Math.max(4, Math.min(layout2.height - size2 * 0.43 - 4, t.y + tall2 * 0.65)), w: size2 * 1.6, h: size2 * 0.43 };
-      if (layout2.grass.some((q) => Math.abs(q.x - p.x) < size2 * 1.25 && Math.abs(q.y - p.y) < size2 * 0.75)) continue;
-      if (layout2.tiles.filter((o) => o.x < p.x + p.w && o.x + size2 > p.x && o.y < p.y + p.h && o.y + tall2 > p.y).length < 2) continue;
-      layout2.grass.push(p);
-    }
-    return layout2.grass.length === target2;
-  }
-  function generate(number, seed = levels[number].seed, verify = valid) {
-    const level = levels[number];
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const candidate = build(level, seed + attempt);
-      if (level.grass && !placeGrass(level, candidate)) continue;
-      const layout2 = spread(candidate);
-      if (verify(level, layout2)) return layout2;
-    }
-    const backup = build(level, level.seed);
-    if (placeGrass(level, backup)) {
-      const layout2 = spread(backup);
-      if (valid(level, layout2)) return layout2;
-    }
-    throw Error("Invalid level configuration");
-  }
-
   // src/animals.mjs
   var artwork = Object.fromEntries(
     roster.map((k) => [k, files48["assets/animals/" + k + ".webp"]])
@@ -3689,6 +3710,8 @@ for(const [key,uri] of Object.entries(files48)){
   var home = $("#home");
   var screen = $("#play-screen");
   var data = load();
+  var experiment;
+  var previous;
   if (developer) setUnlimited(data.unlimited !== false);
   for (const [k, v] of Object.entries({ musicVolume: 0.25, sfxVolume: 0.8 }))
     if (!Number.isFinite(data[k]) || data[k] < 0 || data[k] > 1) data[k] = v;
@@ -3762,6 +3785,7 @@ for(const [key,uri] of Object.entries(files48)){
     { capture: true }
   );
   function persist() {
+    if (experiment) return;
     $("small").hidden = save(data);
     document.body.classList.toggle("contrast", data.contrast);
     updateHome();
@@ -3797,27 +3821,41 @@ for(const [key,uri] of Object.entries(files48)){
       board.style.height = layout.height * scale + "px";
     }
   }
-  function play(n) {
+  function leaveLab() {
+    if (!experiment) return;
+    if (!("unlimited" in previous)) delete data.unlimited;
+    Object.assign(data, previous);
+    setUnlimited(previous.unlimited !== false);
+    experiment = previous = game = layout = void 0;
+  }
+  function play(n, test) {
     if (!levels[n] || !developer && n > data.unlocked) return;
+    if (test !== experiment) leaveLab();
+    if (developer && test && !experiment) {
+      previous = JSON.parse(JSON.stringify(data));
+      experiment = test;
+      data.bestTimes = {};
+    }
     home.hidden = true;
     document.body.classList.add("in-game");
     screen.hidden = false;
     data.level = n;
     if (developer) data.unlocked = n;
     persist();
-    layout = generate(n);
+    layout = experiment ? experiment.build() : generate(n);
     game = start(layout.tiles, [], layout.grass);
     eliminating = false;
     clock = createClock();
     roundRecorded = false;
     Effects.reset();
-    $("#level").textContent = "Level " + n;
+    $("#level").textContent = "Level " + n + (experiment?.key ?? "");
     nodes.clear();
     touches.clear();
     $("#tray").replaceChildren();
     resize();
     board.replaceChildren(...layout.grass.map((p) => grassArt(p, layout)));
     refresh();
+    if (experiment) resize();
     syncClock();
   }
   function panel(title, actions, detail) {
@@ -3876,6 +3914,7 @@ for(const [key,uri] of Object.entries(files48)){
     $("#home-sound").setAttribute("aria-pressed", String(data.music || data.sfx));
   }
   function goHome() {
+    leaveLab();
     if (!developer && game?.status === "won" && levels[data.level + 1]) data.level++;
     eliminating = false;
     document.body.classList.remove("in-game");
@@ -3910,7 +3949,7 @@ for(const [key,uri] of Object.entries(files48)){
     }
     $("#options").insertBefore(list, $("#options button"));
   }
-  var restart = () => play(data.level);
+  var restart = () => play(data.level, experiment);
   $("#pause").innerHTML = icon("Pause");
   $("#paw").innerHTML = icon("Paw");
   $("#settings").innerHTML = icon("Settings");
@@ -4105,9 +4144,9 @@ for(const [key,uri] of Object.entries(files48)){
     for (const t of game.board.values()) draw(t);
     const tray = $("#tray");
     for (let i = 0; i < capacity; i++) {
-      const previous = tray.children[i];
+      const previous2 = tray.children[i];
       const token = (game.tray[i]?.id ?? "empty") + ":" + eliminating;
-      if (previous?.dataset.token === token) continue;
+      if (previous2?.dataset.token === token) continue;
       const t = game.tray[i], slot = document.createElement("div");
       if (t) {
         slot.innerHTML = portrait(t.kind);
@@ -4126,7 +4165,7 @@ for(const [key,uri] of Object.entries(files48)){
         }
       }
       slot.dataset.token = token;
-      if (previous) previous.replaceWith(slot);
+      if (previous2) previous2.replaceWith(slot);
       else tray.append(slot);
     }
     $("#tray").classList.toggle("warning", game.tray.length === capacity - 1);
@@ -4179,7 +4218,7 @@ for(const [key,uri] of Object.entries(files48)){
     }
   }
   if (true) {
-    installDeveloper({ levels, data, panel, play, goHome, restart, toggle() {
+    installDeveloper({ levels, data, panel, play, current: () => experiment, goHome, restart, toggle() {
       data.unlimited = !unlimited;
       setUnlimited(data.unlimited);
       persist();
