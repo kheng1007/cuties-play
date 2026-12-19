@@ -2664,13 +2664,13 @@ for(const [key,uri] of Object.entries(files48)){
       ["23", "12345", "0123456", "0123456", "0123456", "12345", "234", "3"]
     ]
   ];
-  function makeLevels(animals) {
+  function makeLevels(animals, extras = {}) {
     return Object.fromEntries(designs.map(([shape, kinds, seed, plants, layers, window2, mask], i) => {
       const count = layers.reduce((a, b) => a + b);
       const cells2 = mask.flatMap((row, r) => [...row].map((c) => [Number(c), r]));
       if (!(targets[i] <= maximum) || count % 3 || i && layers.some((n) => n > cells2.length)) throw Error("Invalid design " + shape);
       const align = [0, 0.25, 0.15, 0.24, 0.1, 0.2, 0.34, 0.16, 0.31, 0.23][i];
-      return [i + 1, { align, shape, seed, grass: plants * 5, layers, window: window2, cells: cells2, count, animals: animals.slice(0, kinds) }];
+      return [i + 1, { align, shape, seed, grass: plants * 5, layers, window: window2, cells: cells2, count, animals: animals.slice(0, kinds).concat(extras[i + 1] ?? []) }];
     }));
   }
   function deal(triples, window2, rng) {
@@ -2711,7 +2711,12 @@ for(const [key,uri] of Object.entries(files48)){
   var roster = ["Cat", "Tiger", "Lion", "Panda", "Rabbit", "Dalmatian", "Elephant", "Koala", "Bear", "Monkey", "Chick", "Pig"];
   var initial = { Shuffle: 3, Eliminate: 3, Remove: 5 };
   var limit = 10;
-  var levels = makeLevels(["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion", "Bear", "Monkey"]);
+  var base = ["Panda", "Cat", "Elephant", "Chick", "Tiger", "Rabbit", "Koala", "Lion"];
+  var levels = makeLevels(base, {
+    4: ["Dalmatian"],
+    9: ["Dalmatian", "Bear"],
+    10: ["Monkey", "Pig"]
+  });
 
   // src/tuft-outline.mjs
   var contour = [[124, 2], [144, 3], [165, 14], [186, 37], [205, 72], [222, 51], [234, 47], [252, 48], [240, 57], [234, 71], [245, 78], [250, 89], [261, 88], [257, 75], [265, 76], [275, 85], [296, 60], [322, 48], [354, 49], [376, 62], [378, 70], [354, 65], [331, 72], [318, 101], [335, 94], [352, 96], [339, 106], [361, 99], [383, 101], [412, 116], [421, 127], [423, 136], [404, 128], [379, 125], [368, 127], [351, 138], [355, 145], [376, 157], [392, 156], [385, 166], [391, 186], [371, 174], [352, 174], [359, 195], [356, 218], [336, 191], [321, 184], [305, 181], [309, 188], [308, 197], [306, 200], [297, 198], [297, 203], [277, 199], [271, 209], [275, 223], [272, 237], [268, 237], [248, 215], [220, 209], [210, 203], [197, 215], [198, 246], [194, 246], [176, 230], [162, 198], [154, 201], [128, 225], [127, 208], [134, 188], [107, 183], [83, 197], [87, 180], [95, 173], [113, 167], [98, 156], [74, 152], [47, 169], [51, 151], [64, 139], [92, 129], [118, 132], [109, 120], [88, 115], [89, 112], [109, 106], [136, 112], [125, 92], [106, 87], [106, 84], [121, 77], [136, 77], [154, 88], [139, 48], [125, 32], [101, 33], [78, 50], [81, 36], [90, 21], [104, 9]];
@@ -3078,14 +3083,14 @@ for(const [key,uri] of Object.entries(files48)){
   var seeds = { A: 717, B: 813, C: 910, D: 1004, E: 1112, F: 1201 };
   function sample(key2, seed = seeds[key2]) {
     if (key2 === "A") return generate(7);
-    const base = levels[7], step = offsets[key2] / 5;
+    const base2 = levels[7], step = offsets[key2] / 5;
     const scale = 1 + offsets[key2] / 100;
-    const layers = [...base.layers];
+    const layers = [...base2.layers];
     layers[0] -= step;
     layers[1] -= step;
     layers[3] += step;
     layers[4] += step;
-    const spec = { ...base, seed, layers, align: base.align * scale, window: base.window * scale };
+    const spec = { ...base2, seed, layers, align: base2.align * scale, window: base2.window * scale };
     return generate(7, seed, valid, spec);
   }
 
